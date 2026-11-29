@@ -360,3 +360,37 @@ commands or commit references when they help someone reproduce the result.
 - Expanded automated test coverage to 22 tests across three suites (CV multi-format extraction & download, Postgres integration, and Tavily job discovery in tests/tavily-jobs.test.ts).
 - Verified all 7 CV extraction/download tests and all 3 Tavily discovery tests pass (alongside the 12 Postgres integration tests, noting occasional remote Neon socket timeouts when running all suites sequentially).
 - Next: run final npm run lint and npm run build checks, merge to main, deploy to production on Vercel, and perform live smoke testing.
+
+
+2026-11-29 | Candidate-facing UI pass: CSS, app shell, pages, and dashboard
+- Reviewed the live deploy (mini-project-nu-sable.vercel.app) against the UI specs in docs/application-ui.md and docs/candidate-dashboard.md. Found the pages unstyled, with no shared header and no grouping.
+- Work is in six patches under /mnt/user-data/outputs (not on main yet). Apply them in this order with git am:
+  1. ui-css-refresh.patch: design tokens, cards, lists, badges, option rows, link styles. Already on main as d059f24.
+  2. ui-pages-v1.patch (commit 051cae6): app header and navigation in the root layout, sign-in card with a Sign in / Create account switch, password show/hide, profile page layout, and currentAccountId() in lib/session.ts.
+  3. ui-signin-redirect.patch (commit bf66eaf): signed-in users are redirected from /account to /profile.
+  4. ui-offer-dashboard.patch (commit 2ed7bba): offer page as one skill list with badges, lib/skill-label.ts for short skill names, future steps in the step bar shown as text, and the dashboard restructured to the spec.
+  5. ui-step-and-checklist.patch (commit d0565cd): step bar shows completed steps correctly (CV upload completes step 2, a saved match completes step 3), lib/requirement-suggestions.ts, and a checklist of requirements found in the job description on the comparison form.
+  6. ui-account-dashboard.patch (commit 61148eb): account-based dashboard with greeting, totals across all jobs, a continue card, job cards with progress, and a getting-started checklist for new accounts.
+- Checks, run on Node 24.22.3 for each patch: npm run typecheck, npm run lint, npm run build all passed. Unit tests passed: tests/skill-label.test.ts (4) and tests/requirement-suggestions.test.ts (3), run with npx tsc -p tsconfig.test.json and node --test on the compiled output.
+- Smoke test on a local production build: /account renders the sign-in card when signed out; /profile and /dashboard redirect to /account when signed out; / has no duplicate header.
+- Not verified: the signed-in views (dashboard, offer page, comparison checklist, step bar, account dashboard) have not been checked in a browser, and the database-backed test suite (npm test) was not run in this session.
+- No features.json entries changed and no passes flags were set. The dashboard acceptance steps remain open until browser verification.
+- Blocker: /jobs on production shows "relation job_discovery_cache does not exist". The 2026-11-28 entry says migration 0003 was applied to Neon, so check that production's DATABASE_URL points at the database those migrations ran against, then re-run npm run db:migrate with the direct URL if needed.
+- Open issue: a Tavily-saved job description that was an Indeed search results page (several jobs joined together) produced unreliable requirements. Job discovery should save single postings only and warn when the text looks like a listing page.
+- Open issue: practice matching in lib/training-bank.ts (hasCoverage) only accepts exact titles such as "SQL joins", so requirements worded differently show "No practice yet". Changing this affects the revised-CV gate and needs a decision before the change.
+- Next: apply the six patches on a branch, deploy a Vercel preview, verify each signed-in view in a browser, then update features.json for the dashboard and offer-page acceptance steps according to the agreed scope.
+
+
+2026-11-29 | Dashboard layout fixes and brand rename to CareerPilot
+- Fixed dashboard layout issues seen on the live deploy:
+  - Skills and CV-match cards in the two-column row were misaligned. Adjacent-card spacing no longer applies inside .grid-2, and both cards stretch to equal height.
+  - Secondary buttons ("Add a job you're preparing for", "Search jobs") rendered as underlined links. The in-content link rule now excludes .button-secondary, and the header nav, sign-in switch, and journey-step links are excluded too.
+  - The four stat tiles wrapped 3 + 1. They now use four columns on desktop, two on tablets (max-width 900px), and one on phones (max-width 480px).
+  - The "Show" button beside "Switch job" has a 44px minimum height.
+- Renamed the user-visible brand from MiniProject to CareerPilot: the home brand and footer (app/page.tsx), the browser title (app/layout.tsx), the header brand (components/AppHeader.tsx), and docs/product.md.
+- Kept the package name, repository name, database names, and environment variable names unchanged. Renaming the Vercel project or GitHub repository is a separate step.
+- Patch: ui-fixes-and-rename.patch (commit 1be2dee on the sandbox branch ui-fixes-and-rename). It applies after ui-account-dashboard.patch.
+- Checks: npm run typecheck, npm run lint, and npm run build passed on Node 24.22.3. A local production server rendered CareerPilot in the title and page on / and /account, with no MiniProject text left in those pages.
+- Not verified: the signed-in dashboard after these changes has not been checked in a browser, and the database-backed test suite was not run in this session.
+- No features.json entries changed and no passes flags were set.
+- Next: deploy a Vercel preview with all patches applied in order, check the dashboard signed in (card alignment, button styling, stats row), and decide whether to rename the Vercel project and repository to match CareerPilot.
