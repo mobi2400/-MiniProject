@@ -20,7 +20,7 @@ export function AppHeader({ signedIn }: { signedIn: boolean }) {
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <Link href="/" className="app-brand">MiniProject</Link>
+        <Link href="/" className="app-brand">CareerPilot</Link>
         {signedIn && (
           <nav className="app-nav" aria-label="Main">
             {signedInLinks.map(({ href, label }) => (

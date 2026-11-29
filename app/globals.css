@@ -54,14 +54,14 @@ a {
 }
 
 /* In-content links look like links (buttons and the brand keep their own styles) */
-main :where(a):not(.button, .text-button, .brand, .skip) {
+main :where(a):not(.button, .button-secondary, .text-button, .brand, .skip, .app-brand, .app-nav-link, .segmented a, .journey-step a) {
   color: var(--indigo);
   text-decoration: underline;
   text-underline-offset: 0.15em;
   text-decoration-thickness: 1px;
 }
 
-main :where(a):not(.button, .text-button, .brand, .skip):hover {
+main :where(a):not(.button, .button-secondary, .text-button, .brand, .skip, .app-brand, .app-nav-link, .segmented a, .journey-step a):hover {
   color: var(--indigo-dark);
   text-decoration-thickness: 2px;
 }
@@ -609,7 +609,7 @@ h2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.25rem;
-  align-items: start;
+  align-items: stretch;
 }
 
 .list {
@@ -1152,7 +1152,7 @@ h2 {
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
   margin-bottom: 1.25rem;
 }
@@ -1216,6 +1216,28 @@ h2 {
   .account-chip {
     justify-items: start;
     text-align: left;
+  }
+}
+
+/* Layout fixes: grid cards are not spaced by the adjacent-card rule; stats wrap evenly */
+.grid-2 > .card,
+.grid-2 > .card + .card {
+  margin-top: 0;
+}
+
+.switch-role .button-secondary {
+  min-height: 44px;
+}
+
+@media (max-width: 900px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .stat-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -11,7 +11,7 @@ export default function Home() {
     <>
       <a className="skip" href="#main">Skip to content</a>
       <header className="shell header">
-        <Link className="brand" href="/">MiniProject</Link>
+        <Link className="brand" href="/">CareerPilot</Link>
         <nav className="header-links" aria-label="Main navigation">
           <a href="#how-it-works">How it works</a>
           <Link href="/account">Sign in</Link>
@@ -58,7 +58,7 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer className="shell footer">MiniProject · Career preparation for students and job seekers</footer>
+      <footer className="shell footer">CareerPilot · Career preparation for students and job seekers</footer>
     </>
   );
 }

@@ -5,7 +5,7 @@ import { AppHeader } from "../components/AppHeader";
 import { currentAccountId } from "../lib/session";
 
 export const metadata: Metadata = {
-  title: "MiniProject | Prepare for your next role",
+  title: "CareerPilot | Prepare for your next role",
   description: "Compare your CV with a target job, practice specific skills, and build a revised CV backed by your experience.",
 };
 

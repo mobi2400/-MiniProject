@@ -1,6 +1,6 @@
 # Product brief
 
-MiniProject helps pre-final and final-year students, internship seekers, and people changing jobs prepare for a specific role. The public homepage explains how candidates can compare their CV with a job description and practice the skills that role requires.
+CareerPilot helps pre-final and final-year students, internship seekers, and people changing jobs prepare for a specific role. The public homepage explains how candidates can compare their CV with a job description and practice the skills that role requires.
 
 ## Candidate journey
 
