@@ -1125,3 +1125,97 @@ h2 {
 .checklist-add {
   margin-top: 1rem;
 }
+
+/* Account dashboard */
+.dashboard-hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem 2rem;
+  margin-bottom: 1.25rem;
+}
+
+.dashboard-hero h1 {
+  font-size: clamp(1.7rem, 5vw, 2.3rem);
+  margin: 0.3rem 0 0.4rem;
+}
+
+.account-chip {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: end;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.stat {
+  padding: 1rem 1.1rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.stat-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.stat-value {
+  margin: 0.2rem 0 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.job-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.job-card {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+  padding: 1rem 1.1rem;
+  background: var(--panel-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.job-card.is-selected {
+  border-color: var(--indigo);
+  box-shadow: inset 0 0 0 1px var(--indigo);
+}
+
+.job-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.job-card .progress {
+  height: 0.45rem;
+}
+
+@media (max-width: 640px) {
+  .account-chip {
+    justify-items: start;
+    text-align: left;
+  }
+}
+
