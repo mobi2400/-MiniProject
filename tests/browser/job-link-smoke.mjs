@@ -38,6 +38,37 @@ async function assertReport(page) {
   await page.getByRole("link", { name: "Tailor CV for this listing" }).waitFor();
 }
 
+async function verifyProviderReport(page, postingUrl) {
+  await importLink(page, postingUrl);
+  await page.waitForURL("**/setup");
+  const source = await page.getByRole("link", { name: "Original posting" }).getAttribute("href");
+  assert.ok(source && new URL(source).protocol === "https:");
+  await page.getByLabel("CV file").setInputFiles(cv);
+  await page.getByRole("button", { name: "Upload CV" }).click();
+  await page.waitForURL("**/analysis");
+  const score = page.getByRole("heading", { name: /matches this job: \d+%/u });
+  const result = page.getByRole("region", { name: "Comparison result" });
+  await result.getByText("Employer responsibilities and suggested topics", { exact: true }).waitFor();
+  await result.getByRole("heading", { name: "Your preparation plan" }).waitFor();
+  await result.getByText(/Experience · Line 2: Built SQL reports for the operations team/u).first().waitFor();
+  const displayed = await score.innerText();
+  await page.getByText("Review or adjust the comparison", { exact: true }).click();
+  const rows = await page.getByRole("group", { name: /^Requirement \d+$/u }).all();
+  assert.ok(rows.length > 0);
+  let earned = 0;
+  let total = 0;
+  for (const row of rows) {
+    const weight = await row.getByRole("combobox", { name: /^Priority\b/u }).inputValue() === "required" ? 2 : 1;
+    const evidence = await row.getByLabel("Experience from your CV").inputValue();
+    const partial = evidence && await row.getByRole("checkbox", { name: /partially supports the requirement/u }).isChecked();
+    earned += weight * (partial ? 0.5 : evidence ? 1 : 0);
+    total += weight;
+  }
+  assert.match(displayed, new RegExp(`: ${Math.round(100 * earned / total)}%$`, "u"));
+  await page.reload();
+  assert.equal(await score.innerText(), displayed);
+}
+
 (async () => {
   const executablePath = process.env.CAREERPILOT_BROWSER;
   const browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: "chrome" }), headless: true });
@@ -45,6 +76,12 @@ async function assertReport(page) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     page.setDefaultTimeout(25000);
     await register(page, "Candidate");
+    const livePosting = process.env.CAREERPILOT_E2E_LIVE_JOB_URL;
+    if (livePosting) {
+      await verifyProviderReport(page, livePosting);
+      console.log("PASS configured posting import, automatic score, CV evidence and report persistence");
+      return;
+    }
     await importLink(page, posting);
     await page.waitForURL("**/setup");
     await page.getByRole("heading", { name: "Junior Data Analyst", exact: true }).waitFor();
@@ -138,6 +175,11 @@ async function assertReport(page) {
     assert.equal(inaccessible.status(), 404);
     assert.equal(await other.getByRole("heading", { name: "Corrected Data Analyst" }).count(), 0);
     console.log("PASS cross-account report access rejected");
+
+    await verifyProviderReport(other, "https://www.linkedin.com/jobs/view/reporting-analyst-9876543210?trk=fixture");
+    await other.getByRole("heading", { name: "Portal Reporting Analyst", exact: true }).waitFor();
+    await assertReport(other);
+    console.log("PASS Tavily posting extraction through automatic CV analysis");
   } finally {
     await browser.close();
   }

@@ -2,6 +2,18 @@ const live = globalThis.fetch;
 globalThis.fetch = (input, options) => {
   const target = String(input instanceof Request ? input.url : input);
   if (process.env.OPENAI_API_KEY !== "local-e2e-fixture") return live(input, options);
+  if (target === "https://api.tavily.com/extract" && process.env.TAVILY_API_KEY === "local-e2e-fixture") {
+    const posting = "https://www.linkedin.com/jobs/view/reporting-analyst-9876543210";
+    return (async () => {
+      const { urls } = JSON.parse(options?.body ?? await input.clone().text());
+      if (urls.length !== 1 || urls[0] !== posting) return Response.json({ results: [] });
+      return Response.json({ results: [{ url: posting, raw_content: [
+        "# Portal Reporting Analyst", "Company: Example Analytics", "Location: Remote", "## Responsibilities",
+        "Build reports for the operations team and work with business stakeholders.", "## Requirements",
+        "Build reports using SQL.", "Write SQL joins.", "## Preferred qualifications", "Build Power BI dashboards.",
+      ].join("\n") }] });
+    })();
+  }
   if (target.startsWith("https://boards-api.greenhouse.io/v1/boards/careerpilot-fixture/jobs/")) {
     const id = Number(target.split("/").at(-1));
     if (![123, 124, 125].includes(id)) return Promise.resolve(new Response(null, { status: 404 }));

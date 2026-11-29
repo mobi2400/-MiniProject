@@ -425,3 +425,8 @@ commands or commit references when they help someone reproduce the result.
 - Passed all 43 project tests, lint, TypeScript, production build and migration replay on a disposable PostgreSQL 16 instance. Added a repeatable Chrome smoke test with synthetic accounts and controlled provider responses.
 - Chrome on the production build verified desktop and mobile, source details, CV upload and reuse, a 60% score with an unchanged actual score after opening the 80% simulation, resource links and CV evidence citations, tailored draft generation, revised CV gating, report persistence, duplicate import, stale-version recovery, extraction failure, manual comparison after an AI error and cross-account denial.
 - Marked the URL import criteria passing. Automatic CV analysis passed the fixture-backed journey. Its release acceptance remains open for a live OpenAI run and live Tavily portal checks. No real provider credentials were configured locally. The activity used synthetic CVs and a local database. Live Greenhouse and Lever extraction passed individually.
+
+2026-11-30 | Extend browser verification to the portal path
+- Added a controlled Tavily response to the browser suite. The portal check uploads a synthetic CV, observes the automatic report, recomputes the score from the saved requirement classifications, and verifies the score after refresh.
+- Added a configurable public posting mode to the same browser runner for live provider verification. Ran this mode with the fixture to exercise the test itself. Real OpenAI and Tavily configuration is still unavailable locally, so live provider acceptance remains open.
+- The full Chrome suite, all 43 unit and PostgreSQL integration tests, lint, TypeScript, and the production build passed.
