@@ -394,3 +394,9 @@ commands or commit references when they help someone reproduce the result.
 - Not verified: the signed-in dashboard after these changes has not been checked in a browser, and the database-backed test suite was not run in this session.
 - No features.json entries changed and no passes flags were set.
 - Next: deploy a Vercel preview with all patches applied in order, check the dashboard signed in (card alignment, button styling, stats row), and decide whether to rename the Vercel project and repository to match CareerPilot.
+
+2026-11-30 | Start job-posting URL import
+- Added a URL form in Add a job with the existing manual form available below it. Greenhouse single-posting links use the fixed Job Board API, preserve the full available text and source metadata, and reopen the account's saved preparation on repeat import.
+- Added bounded response parsing and tests for URL validation, full-text extraction, and rejected or incomplete responses. Three focused tests, TypeScript, and lint passed.
+- Next.js started but local HTTP checks could not reach the dev listener. The Docker engine was unavailable and the local environment had no database or AI provider configured. Signed-in browser acceptance and other providers are pending, so the new features remain open in features.json.
+- Next: connect saved CVs and automatic matching, add the evidence-backed preparation plan, and verify the complete flow against an isolated database.

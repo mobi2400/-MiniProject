@@ -1,7 +1,21 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { submitTargetJob } from "./actions";
+import { submitJobUrl, submitTargetJob } from "./actions";
+
+export function JobUrlForm() {
+  const [state, action, pending] = useActionState(submitJobUrl, { error: "", url: "" });
+  return (
+    <form className="fields" action={action}>
+      <label>
+        Job posting URL
+        <input name="url" type="url" required maxLength={2048} defaultValue={state.url} placeholder="https://…" />
+      </label>
+      {state.error && <p role="alert">{state.error}</p>}
+      <button className="button" disabled={pending}>{pending ? "Reading job posting…" : "Analyze this job"}</button>
+    </form>
+  );
+}
 
 export function JobForm({ id }: { id: string }) {
   const [error, action, pending] = useActionState(submitTargetJob.bind(null, id), "");

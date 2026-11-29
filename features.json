@@ -38,6 +38,27 @@
     "passes": true
   },
   {
+    "id": "import-job-posting-url",
+    "description": "A signed-in candidate can import an individual public job posting into a private preparation.",
+    "steps": [
+      "Open Add a job, paste a supported individual posting URL, and select Analyze this job.",
+      "Verify the preparation displays the extracted title, company, available location, description and source link. Refresh and submit the same URL again to verify it opens the same preparation.",
+      "Submit a search page, blocked or incomplete posting, or unsafe URL and verify the error and manual job description entry remain available."
+    ],
+    "passes": false
+  },
+  {
+    "id": "analyze-job-link-and-plan-preparation",
+    "description": "A candidate can compare their CV with an imported posting and use the evidence gaps to prepare for the role.",
+    "steps": [
+      "Use a signed-in account with a saved CV and import a complete supported posting. Verify it continues to the match report without a separate confirmation. For an account without a saved CV, upload one and continue to the comparison.",
+      "Verify the match score uses the existing required and preferred weights and displays requirement status and supporting CV excerpts. Verify inferred requirements do not affect the score.",
+      "Verify the prioritized preparation plan offers relevant learning resources and a specific practice task or project for a learnable gap, and evidence-backed CV advice for experience the candidate already has.",
+      "Refresh the report to verify persistence, then update the CV or correct the imported description and verify the old report is stale until recalculated. Verify other accounts cannot access the preparation."
+    ],
+    "passes": false
+  },
+  {
     "id": "score-cv-fit",
     "description": "A candidate can see how their CV matches their target job.",
     "steps": [
