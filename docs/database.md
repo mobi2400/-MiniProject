@@ -68,3 +68,4 @@ Configure these in Vercel for each environment (Production and Preview):
 - `OPENAI_API_KEY`: (Optional) API key if AI comparison features are used.
 - `OPENAI_COMPARISON_MODEL`: (Optional) Model name supporting structured output.
 - `GREENHOUSE_BOARDS`: (Optional) Comma-separated Greenhouse job board tokens.
+- `TAVILY_API_KEY`: (Optional) Enables Tavily web search and extraction for recognized individual job links. Public Greenhouse and Lever imports use their job board APIs.

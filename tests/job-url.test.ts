@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { importGreenhouseJob } from "../lib/job-listing";
+import { importJobPosting } from "../lib/job-url-import";
 import { greenhouseJobUrl, parseJobUrl, readBoundedJson } from "../lib/job-url";
 
 const posting = "https://boards.greenhouse.io/example/jobs/123?utm_source=jobs#details";
@@ -39,4 +40,43 @@ test("rejects unavailable, mismatched, and incomplete content", async () => {
   assert.equal(await importGreenhouseJob(url, async () => Response.json({ id: 999, title: "Analyst", content: "Long text ".repeat(15) })), null);
   await assert.rejects(readBoundedJson(Response.json("abcdef"), 4), /too large/u);
   await assert.rejects(importGreenhouseJob(url, async () => new Response(null, { status: 302 })), /unavailable/u);
+});
+
+test("imports Lever description, responsibilities and qualifications from the same posting", async () => {
+  const id = "b61f9940-4221-4828-82ab-542dbe3572cb";
+  const url = parseJobUrl(`https://jobs.eu.lever.co/example/${id}`)!;
+  const result = await importJobPosting(url, async (endpoint) => {
+    assert.equal(endpoint, `https://api.eu.lever.co/v0/postings/example/${id}`);
+    return Response.json({ id, text: "Analyst", descriptionPlain: "Analyze customer retention and work with other teams.",
+      lists: [{ text: "Qualifications", content: "<ul><li>Write SQL joins</li><li>Build dashboards</li></ul>" }],
+      categories: { location: "Remote" } });
+  });
+  assert.match(result?.description ?? "", /Qualifications[\s\S]*Write SQL joins/u);
+  assert.equal(result?.location, "Remote");
+});
+
+test("only submits recognized posting URLs and discards ambiguous or mismatched Tavily extraction", async () => {
+  const canonical = "https://www.linkedin.com/jobs/view/data-analyst-1234";
+  const url = parseJobUrl(`${canonical}?trk=search#about`)!;
+  const content = "# Data Analyst\nCompany: Example\nLocation: Remote\n## Responsibilities\n" +
+    "Build dashboards, review datasets, and present findings to the product team.\n## Qualifications\n" +
+    "Use SQL joins, verify source data, and explain aggregate metrics to stakeholders.\n";
+  const result = await importJobPosting(url, async (endpoint, options) => {
+    assert.equal(endpoint, "https://api.tavily.com/extract");
+    assert.deepEqual(JSON.parse(String(options?.body)).urls, [canonical]);
+    assert.equal(options?.redirect, "error");
+    return Response.json({ results: [{ url: canonical, raw_content: content }] });
+  }, "fixture-key");
+  assert.equal(result?.company, "Example");
+  assert.equal(result?.title, "Data Analyst");
+  assert.equal(await importJobPosting(url, async () => Response.json({ results: [{
+    url: canonical, raw_content: `${content}\n# Other Analyst Job`,
+  }] }), "fixture-key"), null);
+  assert.equal(await importJobPosting(url, async () => Response.json({ results: [{
+    url: "https://www.linkedin.com/jobs/view/5678", raw_content: content,
+  }] }), "fixture-key"), null);
+  assert.equal(await importJobPosting(url, async () => Response.json({ results: [], failed_results: [{ url: canonical }] }), "fixture-key"), null);
+  const unexpectedFetch = async () => { throw new Error("Unsupported URL must not trigger an outbound request"); };
+  assert.equal(await importJobPosting(parseJobUrl("https://www.linkedin.com/jobs/search?currentJobId=1234")!, unexpectedFetch, "fixture-key"), null);
+  assert.equal(await importJobPosting(parseJobUrl("https://www.linkedin.com.other.com/jobs/view/1234")!, unexpectedFetch, "fixture-key"), null);
 });

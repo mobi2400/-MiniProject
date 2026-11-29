@@ -3,8 +3,10 @@
 import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { one } from "../../../lib/db";
-import { importGreenhouseJob } from "../../../lib/job-listing";
-import { greenhouseJobUrl, parseJobUrl } from "../../../lib/job-url";
+import { readCv } from "../../../lib/cv";
+import { reserveJobIntelligenceRequest } from "../../../lib/job-intelligence-usage";
+import { identifyJobSource, importJobPosting } from "../../../lib/job-url-import";
+import { parseJobUrl } from "../../../lib/job-url";
 import { createPreparation, readTargetJob } from "../../../lib/preparations";
 import { requireAccount } from "../../../lib/session";
 
@@ -15,20 +17,25 @@ export async function submitJobUrl(_: { error: string; url: string }, data: Form
   const input = data.get("url");
   const url = typeof input === "string" ? parseJobUrl(input) : null;
   if (!url) return { error: "Enter a valid public HTTPS job posting link.", url: typeof input === "string" ? input.slice(0, 2048) : "" };
-  const source = greenhouseJobUrl(url);
-  if (!source) return { error: "Use a link to an individual Greenhouse job, or paste the description below.", url: url.href };
+  const source = identifyJobSource(url);
+  if (!source) return { error: "Use a supported individual job link, or paste the description below.", url: url.href };
 
   const id = createHash("sha256").update(JSON.stringify([accountId, "job-url", source.canonicalUrl])).digest("hex");
+  let hasCv = false;
   try {
     if (!(await readTargetJob(accountId, id))) {
-      const posting = await importGreenhouseJob(url);
+      if (!(await reserveJobIntelligenceRequest(accountId, "import"))) {
+        return { error: "You’ve reached today’s job import limit. You can still paste the description below.", url: url.href };
+      }
+      const posting = await importJobPosting(url);
       if (!posting) return { error: "The full posting could not be read. Paste its description below.", url: url.href };
-      await createPreparation(accountId, id, posting.title, posting.description, posting);
+      await createPreparation(accountId, id, posting.title, posting.description, { ...posting, importedByUrl: true });
     }
+    hasCv = Boolean(await readCv(accountId, id));
   } catch {
     return { error: "The posting could not be imported. Try again or paste the description below.", url: url.href };
   }
-  redirect(`/preparations/${id}/setup`);
+  redirect(`/preparations/${id}/${hasCv ? "analysis" : "setup"}`);
 }
 
 export async function submitTargetJob(id: string, _: string, data: FormData) {

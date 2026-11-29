@@ -11,6 +11,7 @@ export function JobUrlForm() {
         Job posting URL
         <input name="url" type="url" required maxLength={2048} defaultValue={state.url} placeholder="https://…" />
       </label>
+      <p className="list-row-meta">We’ll use your most recent saved CV if you have one. The job description and relevant CV excerpts are sent to OpenAI for matching.</p>
       {state.error && <p role="alert">{state.error}</p>}
       <button className="button" disabled={pending}>{pending ? "Reading job posting…" : "Analyze this job"}</button>
     </form>

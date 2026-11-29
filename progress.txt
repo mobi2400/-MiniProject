@@ -405,3 +405,7 @@ commands or commit references when they help someone reproduce the result.
 - Added migrations and owner-scoped logic for URL-imported preparations. The new preparation copies the candidate's latest saved CV, and correcting a posting creates a separate job version while preserving its original description.
 - Added a database-backed per-account daily quota for job import and comparison calls. The integration tests cover version conflicts, account boundaries, and concurrent requests at the quota boundary.
 - Started local PostgreSQL 16 and verified migration replay, the homepage and account page, and the signed-out redirect. Restored locked dependencies and serialized the test suites that reset the same disposable database.
+
+2026-11-30 | Expand exact-posting import
+- Added Lever's public postings API and Tavily Extract for recognized LinkedIn, Indeed, Naukri, Internshala and Workday posting URLs. Requests use fixed provider API endpoints. Results must match the requested posting, and ambiguous or incomplete results fall back to manual entry.
+- Verified Greenhouse, Lever and Tavily response handling with fixtures, including mismatch, multi-posting and incomplete responses. The local project suite passed 38 tests. Live Tavily extraction and broader company career pages still need verification.

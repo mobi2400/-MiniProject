@@ -39,7 +39,7 @@ export async function readListing(board: Board, listingId: string, request = fet
   };
 }
 
-function listingText(html: string) {
+export function listingText(html: string) {
   const options = { wordwrap: false as const, selectors: [{ selector: "a", options: { ignoreHref: true } }] };
   const decoded = convert(html, options);
   return (/^\s*&lt;/iu.test(html) ? convert(decoded, options) : decoded).trim();

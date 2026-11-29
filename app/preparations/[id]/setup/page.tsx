@@ -5,6 +5,7 @@ import { readListingSnapshot, readTargetJob } from "../../../../lib/preparations
 import { requireAccount } from "../../../../lib/session";
 import { getStage } from "../../../../lib/journey";
 import { copy } from "../../../../lib/copy";
+import { greenhouseJobUrl, parseJobUrl } from "../../../../lib/job-url";
 import { JourneyBar } from "../../../../components/JourneyBar";
 import { CvForm } from "./cv-form";
 import { EvidenceForm } from "./evidence-form";
@@ -19,6 +20,8 @@ export default async function PreparationSetup({ params }: { params: Promise<{ i
   const cv = await readCv(accountId, id);
   const listing = await readListingSnapshot(accountId, id);
   const stage = await getStage(accountId, id);
+  const sourceUrl = listing && parseJobUrl(listing.url);
+  const canCheckListing = listing && (!listing.imported_by_url || (sourceUrl && greenhouseJobUrl(sourceUrl)));
 
   // Group evidence lines by section
   const groupedEvidence = cv
@@ -47,7 +50,7 @@ export default async function PreparationSetup({ params }: { params: Promise<{ i
             </a>
           </p>
         )}
-        {listing && <ListingStatus id={id} status={listing.status} />}
+        {listing && canCheckListing && <ListingStatus id={id} status={listing.status} />}
         <p className="saved-description list-row-meta">{job.description}</p>
         {listing?.imported_by_url && <JobCorrection key={job.version} id={id} job={job} />}
       </section>

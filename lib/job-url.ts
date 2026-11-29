@@ -21,6 +21,31 @@ export function greenhouseJobUrl(url: URL) {
   return { board, listingId, canonicalUrl: `https://job-boards.greenhouse.io/${board}/jobs/${listingId}` };
 }
 
+export function leverJobUrl(url: URL) {
+  const region = url.hostname === "jobs.lever.co" ? "global" : url.hostname === "jobs.eu.lever.co" ? "eu" : null;
+  const match = /^\/([a-z0-9_-]{1,80})\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/?$/iu.exec(url.pathname);
+  if (!region || !match) return null;
+  const company = match[1].toLowerCase();
+  const listingId = match[2].toLowerCase();
+  const apiHost = region === "eu" ? "api.eu.lever.co" : "api.lever.co";
+  return { company, listingId, apiHost, canonicalUrl: `https://${url.hostname}/${company}/${listingId}` };
+}
+
+export function portalJobUrl(url: URL) {
+  const { hostname, pathname } = url;
+  const indeedId = url.searchParams.get("jk");
+  if (["indeed.com", "www.indeed.com", "in.indeed.com"].includes(hostname) && pathname === "/viewjob" &&
+    indeedId && /^[a-f0-9]{16}$/iu.test(indeedId)) {
+    return { provider: "indeed", canonicalUrl: `https://${hostname}/viewjob?jk=${indeedId}` };
+  }
+  const supported =
+    (["linkedin.com", "www.linkedin.com"].includes(hostname) && /^\/jobs\/view\/(?:[^/]+-)?\d+\/?$/u.test(pathname) && "linkedin") ||
+    (["naukri.com", "www.naukri.com"].includes(hostname) && /^\/job-listings-[^/]+-\d+\/?$/u.test(pathname) && "naukri") ||
+    (["internshala.com", "www.internshala.com"].includes(hostname) && /^\/(?:internship|job)\/detail\/[^/]+\/?$/u.test(pathname) && "internshala") ||
+    (/^[a-z0-9][a-z0-9-]*(?:\.wd\d+)?\.myworkdayjobs\.com$/u.test(hostname) && /\/job\/.+_R[0-9a-z_-]+\/?$/iu.test(pathname) && "workday");
+  return supported ? { provider: supported, canonicalUrl: `https://${hostname}${pathname.replace(/\/$/u, "")}` } : null;
+}
+
 export async function readBoundedJson(response: Response, maxBytes = 512 * 1024): Promise<unknown> {
   if (!response.body) throw new Error("Empty posting response");
   const reader = response.body.getReader();
