@@ -10,17 +10,21 @@ import { parseJobUrl } from "../../../lib/job-url";
 import { createPreparation, readTargetJob } from "../../../lib/preparations";
 import { requireAccount } from "../../../lib/session";
 
+function jobUrlPreparationId(account: string, url: string) {
+  return createHash("sha256").update(JSON.stringify([account, "job-url", url])).digest("hex");
+}
+
 export async function submitJobUrl(_: { error: string; url: string }, data: FormData) {
   const accountId = await requireAccount();
   const profile = await one("SELECT 1 FROM profiles WHERE account_id = $1", [accountId]);
   if (!profile) redirect("/profile");
   const input = data.get("url");
   const url = typeof input === "string" ? parseJobUrl(input) : null;
-  if (!url) return { error: "Enter a valid public HTTPS job posting link.", url: typeof input === "string" ? input.slice(0, 2048) : "" };
+  if (!url) return { error: "Enter a valid public HTTPS job posting link.", url: "" };
   const source = identifyJobSource(url);
   if (!source) return { error: "Use a supported individual job link, or paste the description below.", url: url.href };
 
-  const id = createHash("sha256").update(JSON.stringify([accountId, "job-url", source.canonicalUrl])).digest("hex");
+  const id = jobUrlPreparationId(accountId, source.canonicalUrl);
   let hasCv = false;
   try {
     if (!(await readTargetJob(accountId, id))) {
@@ -49,10 +53,19 @@ export async function submitTargetJob(id: string, _: string, data: FormData) {
   if (!title || title.length > 160 || !description || description.length > 20000) {
     return "Enter a role title and job description within the listed limits.";
   }
+  const suppliedUrl = data.get("sourceUrl");
+  const url = typeof suppliedUrl === "string" ? parseJobUrl(suppliedUrl) : null;
+  const canonical = url && (identifyJobSource(url)?.canonicalUrl ?? url.href);
+  const preparationId = canonical ? jobUrlPreparationId(accountId, canonical) : id;
+  const listing = canonical ? {
+    sourceId: "manual-url", listingId: canonical, url: canonical, company: "", location: "", importedByUrl: true,
+  } : undefined;
+  let hasCv = false;
   try {
-    await createPreparation(accountId, id, title, description);
+    await createPreparation(accountId, preparationId, title, description, listing);
+    hasCv = Boolean(listing && await readCv(accountId, preparationId));
   } catch {
     return "The job could not be saved. Try again.";
   }
-  redirect(`/preparations/${id}/setup`);
+  redirect(`/preparations/${preparationId}/${hasCv ? "analysis" : "setup"}`);
 }

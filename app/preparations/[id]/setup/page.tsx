@@ -21,7 +21,8 @@ export default async function PreparationSetup({ params }: { params: Promise<{ i
   const listing = await readListingSnapshot(accountId, id);
   const stage = await getStage(accountId, id);
   const sourceUrl = listing && parseJobUrl(listing.url);
-  const canCheckListing = listing && (!listing.imported_by_url || (sourceUrl && greenhouseJobUrl(sourceUrl)));
+  const canCheckListing = listing && listing.source_id !== "manual-url" &&
+    (!listing.imported_by_url || (sourceUrl && greenhouseJobUrl(sourceUrl)));
 
   // Group evidence lines by section
   const groupedEvidence = cv
@@ -46,7 +47,7 @@ export default async function PreparationSetup({ params }: { params: Promise<{ i
           <p>
             {[listing.company, listing.location].filter(Boolean).map((value) => `${value} · `)}
             <a href={listing.url} target="_blank" rel="noopener noreferrer">
-              Original posting
+              {listing.source_id === "manual-url" ? "Submitted link" : "Original posting"}
             </a>
           </p>
         )}
