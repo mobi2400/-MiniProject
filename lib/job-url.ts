@@ -7,7 +7,7 @@ export function parseJobUrl(input: string): URL | null {
   if (!url || url.protocol !== "https:" || url.username || url.password || url.port ||
     isIP(url.hostname.replace(/^\[|\]$/gu, "")) ||
     !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*$/u.test(url.hostname) ||
-    /\.(?:localhost|local|internal|test|invalid|example|onion|lan|home)$/u.test(url.hostname)) return null;
+    /\.(?:localhost|local|internal|test|invalid|example|onion|lan|home|arpa|alt)$/u.test(url.hostname)) return null;
   url.hash = "";
   return url;
 }

@@ -1,5 +1,6 @@
 import { importGreenhouseJob, listingText } from "./job-listing";
 import { greenhouseJobUrl, leverJobUrl, parseJobUrl, portalJobUrl, readBoundedJson } from "./job-url";
+import { companyJobUrl, importCompanyJob } from "./company-job-posting";
 
 type Posting = { title: string; description: string; url: string; listingId: string; sourceId: string; company: string; location: string };
 
@@ -9,7 +10,9 @@ export function identifyJobSource(url: URL) {
   const lever = leverJobUrl(url);
   if (lever) return { kind: "lever" as const, ...lever };
   const portal = portalJobUrl(url);
-  return portal ? { kind: "tavily" as const, ...portal } : null;
+  if (portal) return { kind: "tavily" as const, ...portal };
+  const company = companyJobUrl(url);
+  return company ? { kind: "company" as const, canonicalUrl: company } : null;
 }
 
 function label(value: unknown, limit = 240) {
@@ -70,5 +73,6 @@ export async function importJobPosting(url: URL, request = fetch, apiKey = proce
   if (!source) return null;
   if (source.kind === "greenhouse") return importGreenhouseJob(url, request);
   if (source.kind === "lever") return importLeverJob(source, request);
+  if (source.kind === "company") return importCompanyJob(new URL(source.canonicalUrl));
   return apiKey ? importPortalJob(source, apiKey, request) : null;
 }

@@ -415,3 +415,7 @@ commands or commit references when they help someone reproduce the result.
 - Added prioritized gaps, curated learning links, practice tasks and grouped portfolio project ideas. The report provides a manual comparison fallback and keeps prior results stale when a CV or posting changes.
 - Passed 41 unit and PostgreSQL integration tests, lint and TypeScript. Verified migration replay. Chrome with controlled provider responses verified desktop and mobile, CV upload and reuse, the 60% scoring fixture, evidence and resource links, refresh, deduplication, stale job and CV recalculation, manual fallback and account isolation. Live public Greenhouse and Lever postings also imported successfully.
 - Live OpenAI and Tavily credentials are unavailable in the local environment. Company-site coverage and broader resource coverage remain open. No production data was used.
+
+2026-11-30 | Structured employer career pages
+- Added single-posting JSON-LD extraction for public employer career pages. The request uses a validated public IPv4 address, verifies TLS for the original host, rejects redirects and caps the HTML response.
+- Fixture tests verified extraction, public-address filtering, multiple-job rejection and expired or mismatched postings. The full suite reached 43 passing tests and the production build passed. Walmart smoke samples lacked usable single-posting data or returned an unavailable response, so they use the pasted-description fallback.

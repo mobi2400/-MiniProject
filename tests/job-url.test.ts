@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { companyJobUrl, parseCompanyJobMarkup, publicPostingAddress } from "../lib/company-job-posting";
 import { importGreenhouseJob } from "../lib/job-listing";
 import { importJobPosting } from "../lib/job-url-import";
 import { greenhouseJobUrl, parseJobUrl, readBoundedJson } from "../lib/job-url";
@@ -79,4 +80,31 @@ test("only submits recognized posting URLs and discards ambiguous or mismatched 
   const unexpectedFetch = async () => { throw new Error("Unsupported URL must not trigger an outbound request"); };
   assert.equal(await importJobPosting(parseJobUrl("https://www.linkedin.com/jobs/search?currentJobId=1234")!, unexpectedFetch, "fixture-key"), null);
   assert.equal(await importJobPosting(parseJobUrl("https://www.linkedin.com.other.com/jobs/view/1234")!, unexpectedFetch, "fixture-key"), null);
+});
+
+test("accepts one company-site JobPosting and rejects a directory, duplicate, or mismatched posting", () => {
+  const url = new URL("https://careers.example.com/jobs/data-analyst?utm_source=jobs&utm_medium=web");
+  const canonical = new URL(companyJobUrl(url)!);
+  assert.equal(canonical.href, "https://careers.example.com/jobs/data-analyst");
+  assert.equal(companyJobUrl(new URL("https://careers.example.com/jobs/search")), null);
+  const description = "<p>Work with business teams to build reliable dashboards and explain important customer trends.</p>" +
+    "<ul><li>Use SQL joins and communicate your findings.</li></ul>";
+  const job = { "@type": "JobPosting", title: "Data Analyst", description, url: canonical.href,
+    hiringOrganization: { name: "Example" }, jobLocation: { address: { addressLocality: "Bengaluru", addressCountry: "India" } } };
+  function markup(input: unknown) { return `<script type='application/ld+json'>${JSON.stringify(input)}</script>`; }
+  const result = parseCompanyJobMarkup(markup({ "@graph": [{ "@type": "Organization" }, job] }), canonical);
+  assert.equal(result?.company, "Example");
+  assert.equal(result?.location, "Bengaluru, India");
+  assert.match(result?.description ?? "", /customer trends[\s\S]*Use SQL joins/u);
+  assert.equal(parseCompanyJobMarkup(markup([job, job]), canonical), null);
+  assert.equal(parseCompanyJobMarkup(markup({ ...job, url: "https://careers.example.com/jobs/another" }), canonical), null);
+  assert.equal(parseCompanyJobMarkup(markup({ ...job, validThrough: "2000-01-01" }), canonical), null);
+});
+
+test("company-site fetch destinations exclude non-public and non-IPv4 addresses", () => {
+  assert.equal(publicPostingAddress("8.8.8.8"), true);
+  for (const address of ["0.0.0.0", "10.0.0.1", "100.85.0.1", "127.0.0.1", "169.254.169.254", "172.16.0.1",
+    "192.0.0.1", "192.168.0.1", "198.18.0.1", "198.51.100.1", "203.0.113.1", "224.0.0.1", "255.255.255.255", "::1", "::ffff:127.0.0.1"]) {
+    assert.equal(publicPostingAddress(address), false, address);
+  }
 });
