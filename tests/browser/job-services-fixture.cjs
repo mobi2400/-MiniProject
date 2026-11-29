@@ -1,0 +1,38 @@
+const live = globalThis.fetch;
+globalThis.fetch = (input, options) => {
+  const target = String(input instanceof Request ? input.url : input);
+  if (process.env.OPENAI_API_KEY !== "local-e2e-fixture") return live(input, options);
+  if (target.startsWith("https://boards-api.greenhouse.io/v1/boards/careerpilot-fixture/jobs/")) {
+    const id = Number(target.split("/").at(-1));
+    if (![123, 124, 125].includes(id)) return Promise.resolve(new Response(null, { status: 404 }));
+    return Promise.resolve(Response.json({ id, title: id === 123 ? "Junior Data Analyst" : "Reporting Analyst",
+      company_name: "Example Analytics", location: { name: "Remote" },
+      content: "<h2>Responsibilities</h2><p>Build reports for the operations team and work with business stakeholders.</p><h2>Requirements</h2><ul><li>Build reports using SQL.</li><li>Write SQL joins.</li></ul><h2>Preferred qualifications</h2><ul><li>Build Power BI dashboards.</li></ul>" +
+        (id === 125 ? "<p>Simulated provider error for browser verification.</p>" : ""),
+    }));
+  }
+  if (target === "https://api.openai.com/v1/responses") {
+    return (async () => {
+      const body = JSON.parse(options?.body ?? await input.clone().text());
+      const { description, excerpts } = JSON.parse(body.input);
+      if (description.includes("Simulated provider error for browser verification.")) return new Response(null, { status: 503 });
+      const reportLine = excerpts.find(({ excerpt }) => /SQL reports/i.test(excerpt));
+      const report = String(reportLine?.line ?? "");
+      const evidenceQuote = reportLine?.excerpt ?? "";
+      const items = [
+        { title: "Build reports using SQL.", required: true, evidence: report, partial: false, evidenceQuote,
+          category: "Technical skills", explanation: "The CV describes building reports in SQL." },
+        { title: "Write SQL joins.", required: true, evidence: report, partial: true, evidenceQuote,
+          category: "Technical skills", explanation: "The CV shows SQL reporting, but does not explain any joins." },
+        { title: "Build Power BI dashboards.", required: false, evidence: "", partial: false, evidenceQuote: "",
+          category: "Technical skills", explanation: "The CV has no evidence of Power BI work." },
+      ].filter(({ title }) => description.includes(title));
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const responsibilities = ["Build reports for the operations team and work with business stakeholders."];
+      const inferred = [{ topic: "Explain a report to a nontechnical audience", source: responsibilities[0] }];
+      return Response.json({ status: "completed", output: [{ type: "message", content: [{ type: "output_text",
+        text: JSON.stringify({ items, responsibilities, inferred, industry: "", location: "" }) }] }] });
+    })();
+  }
+  return live(input, options);
+};

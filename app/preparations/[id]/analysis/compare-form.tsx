@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Requirement } from "../../../../lib/cv-fit";
 import type { CvEvidence } from "../../../../lib/cv-text";
@@ -20,6 +21,7 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [],
   suggestions?: string[];
   compact?: boolean;
 }) {
+  const router = useRouter();
   const [items, setItems] = useState(report?.items ?? [firstRequirement]);
   const [result, setResult] = useState(report);
   const [error, setError] = useState("");
@@ -55,6 +57,7 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [],
   const supportedItems = result?.items.filter((item) => item.evidence && !item.partial) ?? [];
   const partlySupportedItems = result?.items.filter((item) => item.evidence && item.partial) ?? [];
   const missingItems = result?.items.filter((item) => !item.evidence) ?? [];
+  const requiredGaps = [...missingItems, ...partlySupportedItems].filter(({ required }) => required).length;
   const detailById = new Map(result?.items.map(({ id }, index) => [id, result.analysis?.details[index]]));
 
   const editor = (
@@ -118,7 +121,10 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [],
           try {
             const response = await save(items);
             if (response.error) setError(response.error);
-            if (response.report) setResult(response.report);
+            if (response.report) {
+              setResult(response.report);
+              if (compact) router.refresh();
+            }
           } catch {
             setError("The comparison could not be saved. Try again.");
           }
@@ -178,7 +184,11 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [],
           <div role="status" style={{ background: "#f2effb", padding: "1.25rem", borderRadius: "0.75rem", marginBottom: "1.5rem" }}>
             <h2 style={{ fontSize: "1.4rem" }}>How well your CV matches this job: {result.score}%</h2>
             <p style={{ margin: "0.5rem 0 0", color: "var(--muted)" }}>{copy.fitScoreExplanation}</p>
-            {compact && <p>{[...missingItems, ...partlySupportedItems].filter(({ required }) => required).length} required items need stronger evidence.</p>}
+            {compact && <p><strong>Application assessment</strong> {requiredGaps > 0
+              ? `Strengthen the CV evidence for ${requiredGaps} required ${requiredGaps === 1 ? "qualification" : "qualifications"} before applying.`
+              : result.items.some(({ required }) => required)
+                ? "Your CV demonstrates every required qualification reviewed for this posting."
+                : "This review found only preferred qualifications."}</p>}
           </div>
 
           <div style={{ display: "grid", gap: "1.5rem" }}>

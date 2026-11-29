@@ -22,4 +22,6 @@ test("prioritizes gaps, combines projects and treats qualifications separately",
   assert.equal(plan.actions[1].qualification, true);
   assert.equal(plan.actions[1].resource, undefined);
   assert.deepEqual([...plan.projects[0].topics], ["SQL joins", "Power BI dashboards"]);
+  assert.equal(plan.hypotheticalScore, 57);
+  assert.deepEqual(plan.simulatedTopics, ["Write SQL joins"]);
 });

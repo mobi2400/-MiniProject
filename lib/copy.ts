@@ -12,7 +12,7 @@ export const copy = {
 
   // Fit & match
   cvFitEstimate: "How well your CV matches this job",
-  fitScoreExplanation: "This score shows how many of the job's requirements your CV covers. Required skills count twice.",
+  fitScoreExplanation: "Required qualifications count twice as much as preferred ones. Partial CV evidence earns half credit.",
   supportsRequirement: "Your CV supports this",
   partlySupportsRequirement: "Your CV partly supports this",
   notInCv: "Not found in your CV",

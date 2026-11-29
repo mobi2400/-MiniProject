@@ -2,7 +2,7 @@ import { buildPreparationPlan } from "../../../../lib/preparation-plan";
 import type { Requirement } from "../../../../lib/cv-fit";
 
 export function PreparationPlan({ items }: { items: Requirement[] }) {
-  const { actions, projects } = buildPreparationPlan(items);
+  const { actions, projects, hypotheticalScore, simulatedTopics } = buildPreparationPlan(items);
   return (
     <section className="card stack" aria-labelledby="preparation-plan-heading">
       <h2 className="card-title" id="preparation-plan-heading">Your preparation plan</h2>
@@ -33,18 +33,39 @@ export function PreparationPlan({ items }: { items: Requirement[] }) {
         <>
           <h3>Portfolio projects</h3>
           <ul className="list">
-            {projects.map(({ title, topics, requirements, deliverables }) => (
+            {projects.map(({ title, topics, requirements, deliverables, tools, steps }) => (
               <li key={title} className="list-row">
-                <strong>{title}</strong>
-                <p>{[...topics].join(" · ")}</p>
-                <p><strong>Requirements addressed</strong> {requirements.join(", ")}</p>
-                {[...deliverables].map((deliverable) => <p key={deliverable}>{deliverable}</p>)}
+                <details>
+                  <summary>{title}</summary>
+                  <p><strong>Requirements addressed</strong> {requirements.join(", ")}</p>
+                  <p><strong>Skills to demonstrate</strong> {[...topics].join(", ")}</p>
+                  <p><strong>Tools</strong> {[...tools].join(", ")}</p>
+                  <strong>Steps</strong>
+                  <ol>{[...steps].map((step) => <li key={step}>{step}</li>)}</ol>
+                  <strong>What to publish</strong>
+                  <ul>{[...deliverables].map((deliverable) => <li key={deliverable}>{deliverable}</li>)}</ul>
+                  <p><strong>CV bullet template after completion</strong> Built the {title.toLowerCase()} with {[...tools].join(", ")} to [your objective]. Verified [your result] using [your checks].</p>
+                </details>
               </li>
             ))}
           </ul>
           <p>Add completed work to your CV with the tools you used, your contribution, and the result you can show.</p>
         </>
       )}
+      {hypotheticalScore !== null && <details>
+        <summary>Explore a possible score improvement</summary>
+        <p><strong>Hypothetical match {hypotheticalScore}%</strong> if your CV demonstrates these required skills in full.</p>
+        <ul>{simulatedTopics.map((topic) => <li key={topic}>{topic}</li>)}</ul>
+        <p>Your current match score updates after you add supporting evidence and compare again.</p>
+      </details>}
+      <details>
+        <summary>Before you apply</summary>
+        <ul>
+          <li>Check the posting is still open and confirm any required qualifications.</li>
+          <li>Lead with the experience and projects that address the role’s most important requirements.</li>
+          <li>Review the CV for accurate claims, clear dates, and readable section headings.</li>
+        </ul>
+      </details>
     </section>
   );
 }

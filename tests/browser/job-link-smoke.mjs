@@ -1,0 +1,144 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const loadTestTool = createRequire(resolve(process.env.CAREERPILOT_TEST_TOOLS ?? ".", "package.json"));
+const { chromium } = loadTestTool("playwright-core");
+
+const url = new URL(process.env.CAREERPILOT_E2E_URL ?? "http://127.0.0.1:3101");
+assert.ok(["127.0.0.1", "localhost"].includes(url.hostname) && url.protocol === "http:", "Use an isolated local app instance");
+const origin = url.origin;
+const scope = Date.now();
+const posting = "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/123";
+const cv = { name: "example-cv.txt", mimeType: "text/plain", buffer: Buffer.from("Experience\nBuilt SQL reports for the operations team.\nSkills\nData quality checks\n") };
+
+async function register(page, label) {
+  await page.goto(`${origin}/account?mode=register`);
+  await page.getByLabel("Email").fill(`${label}-${scope}@example.test`);
+  await page.getByLabel("Password", { exact: true }).fill("browser-test-only-password");
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.waitForURL("**/profile");
+  await page.getByLabel("Name", { exact: true }).fill(label);
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.getByText("Profile saved.").waitFor();
+}
+
+async function importLink(page, url) {
+  await page.goto(`${origin}/preparations/new`);
+  await page.getByLabel("Job posting URL").fill(url);
+  await page.getByRole("button", { name: "Analyze this job" }).click();
+}
+
+async function assertReport(page) {
+  await page.getByRole("heading", { name: /matches this job: 60%/u }).waitFor();
+  await page.getByRole("heading", { name: "Your preparation plan" }).waitFor();
+  assert.match(await page.getByRole("link", { name: "PostgreSQL tutorial on joins" }).getAttribute("href"), /tutorial-join\.html/u);
+  await page.getByText(/^Practice Join customers and orders/u).waitFor();
+  await page.getByText(/Built SQL reports for the operations team/u).first().waitFor();
+  await page.getByRole("link", { name: "Tailor CV for this listing" }).waitFor();
+}
+
+(async () => {
+  const executablePath = process.env.CAREERPILOT_BROWSER;
+  const browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: "chrome" }), headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    page.setDefaultTimeout(25000);
+    await register(page, "Candidate");
+    await importLink(page, posting);
+    await page.waitForURL("**/setup");
+    await page.getByRole("heading", { name: "Junior Data Analyst", exact: true }).waitFor();
+    await page.getByText("Example Analytics · Remote ·").waitFor();
+    await page.getByRole("paragraph").filter({ hasText: /Build reports for the operations team and work with business stakeholders/u }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Original posting" }).getAttribute("href"), posting);
+    await page.getByLabel("CV file").setInputFiles(cv);
+    await page.getByRole("button", { name: "Upload CV" }).click();
+    await page.waitForURL("**/analysis");
+    await page.getByText("Comparing your CV with the job posting…").waitFor();
+    await assertReport(page);
+    await page.getByText("Employer responsibilities and suggested topics").click();
+    await page.getByText("Explain a report to a nontechnical audience").waitFor();
+    await page.getByText("Explore a possible score improvement").click();
+    await page.getByText("Hypothetical match 80%", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: /matches this job: 60%/u }).waitFor();
+    await page.getByRole("link", { name: "Tailor CV for this listing" }).click();
+    await page.getByRole("button", { name: "Generate tailored draft" }).click();
+    await page.getByRole("heading", { name: "Suggested changes" }).waitFor();
+    await page.getByText(/CV line 2/u).waitFor();
+    await page.getByRole("link", { name: "Back to CV comparison" }).click();
+    await assertReport(page);
+    const report = page.url();
+    await page.goto(report.replace(/\/analysis$/u, "/revised-cv"));
+    await page.getByText(/To unlock your revised CV/u).waitFor();
+    await page.goto(report);
+    await page.reload();
+    await assertReport(page);
+    await importLink(page, `${posting}?utm_source=fixture`);
+    await page.waitForURL(report);
+    await assertReport(page);
+    await page.getByText("View imported job description").click();
+    await page.getByRole("link", { name: "Review or correct the job details" }).click();
+    await page.getByText("Correct the imported job details").click();
+    await page.getByLabel("Role title", { exact: true }).fill("Corrected Data Analyst");
+    await page.getByRole("button", { name: "Save corrected job" }).click();
+    await page.waitForURL(report);
+    await page.getByText(/CV or job description changed/u).waitFor();
+    assert.equal(await page.getByRole("heading", { name: /matches this job/u }).count(), 0);
+    await page.getByRole("button", { name: "Recalculate CV match" }).click();
+    await assertReport(page);
+    await page.getByRole("link", { name: "Back to preparation" }).click();
+    await page.getByLabel("CV file").setInputFiles({ ...cv, name: "updated-cv.txt" });
+    await page.getByRole("button", { name: "Upload CV" }).click();
+    await page.waitForURL(report);
+    await page.getByText(/CV or job description changed/u).waitFor();
+    await page.getByRole("button", { name: "Recalculate CV match" }).click();
+    await assertReport(page);
+    console.log("PASS new CV upload, automatic score, citations, resources, reload, deduplication and stale job recalculation");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/124");
+    await page.waitForURL("**/analysis");
+    await page.getByRole("heading", { name: "Reporting Analyst", exact: true }).waitFor();
+    await assertReport(page);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    console.log("PASS one-click import with saved CV and mobile width");
+
+    await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/999");
+    await page.getByRole("alert").getByText(/posting could not be read/u).waitFor();
+    await page.getByLabel("Role title").fill("Manual fallback");
+    await page.getByRole("textbox", { name: /^Job description/u }).fill(
+      "Build reports for the operations team and work with business stakeholders.\n\nRequirements\nBuild reports using SQL.\nWrite SQL joins.\n\nPreferred qualifications\nBuild Power BI dashboards.",
+    );
+    await page.getByRole("button", { name: "Analyze pasted description" }).click();
+    await page.waitForURL("**/analysis");
+    await page.getByRole("heading", { name: "Manual fallback" }).waitFor();
+    await assertReport(page);
+    await importLink(page, "https://www.linkedin.com/jobs/search?keywords=sql");
+    await page.getByRole("alert").getByText(/supported individual job link/u).waitFor();
+    await importLink(page, "https://127.0.0.1/");
+    await page.getByRole("alert").getByText(/valid public HTTPS/u).waitFor();
+    console.log("PASS failed extraction recovery to the full report, search page and unsafe URL rejection");
+
+    await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/125");
+    await page.waitForURL("**/analysis");
+    await page.getByRole("alert").getByText(/AI comparison could not be generated/u).waitFor();
+    await page.getByText("Review or adjust the comparison").click();
+    const manual = page.getByRole("group", { name: "Requirement 1" });
+    await manual.getByRole("textbox", { name: "Requirement", exact: true }).fill("Build reports using SQL.");
+    await manual.getByLabel("Experience from your CV").selectOption("2");
+    await page.getByRole("button", { name: "Compare CV", exact: true }).click();
+    await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
+    await page.reload();
+    await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
+    console.log("PASS AI failure supports a saved manual comparison");
+
+    const other = await browser.newPage();
+    await register(other, "Other");
+    const inaccessible = await other.goto(report);
+    assert.equal(inaccessible.status(), 404);
+    assert.equal(await other.getByRole("heading", { name: "Corrected Data Analyst" }).count(), 0);
+    console.log("PASS cross-account report access rejected");
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => { console.error(error); process.exitCode = 1; });
