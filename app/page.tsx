@@ -85,6 +85,14 @@ export default function Home() {
                 <dd>Keep categories with no sales in a report</dd>
               </div>
             </dl>
+            <div className="example-foot">
+              <div className="example-score">
+                <span>Example match</span>
+                <strong>2 of 3 requirements covered</strong>
+              </div>
+              <progress className="progress" value={67} max={100} aria-label="Example match, 2 of 3 requirements covered" />
+              <p>Each result links to the line in your CV that supports it, so you can see why.</p>
+            </div>
           </aside>
         </section>
 
