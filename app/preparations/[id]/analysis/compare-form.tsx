@@ -3,19 +3,22 @@
 import { useState, useTransition } from "react";
 import type { Requirement } from "../../../../lib/cv-fit";
 import type { CvEvidence } from "../../../../lib/cv-text";
+import type { JobAnalysis } from "../../../../lib/job-analysis";
 import { copy } from "../../../../lib/copy";
 import { CvSuggestions } from "./cv-suggestions";
+import { PreparationPlan } from "./preparation-plan";
 
-type Report = { items: Requirement[]; score: number | null };
+type Report = { items: Requirement[]; score: number | null; analysis?: JobAnalysis };
 
 const firstRequirement: Requirement = { id: 1, title: "", required: true, evidence: "", partial: false };
 
-export function CompareForm({ evidence, report, save, suggest, suggestions = [] }: {
+export function CompareForm({ evidence, report, save, suggest, suggestions = [], compact = false }: {
   evidence: CvEvidence[];
   report?: Report;
   save: (items: Requirement[]) => Promise<{ error?: string; report?: Report }>;
   suggest?: () => Promise<{ error?: string; items?: Requirement[] }>;
   suggestions?: string[];
+  compact?: boolean;
 }) {
   const [items, setItems] = useState(report?.items ?? [firstRequirement]);
   const [result, setResult] = useState(report);
@@ -52,8 +55,9 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [] 
   const supportedItems = result?.items.filter((item) => item.evidence && !item.partial) ?? [];
   const partlySupportedItems = result?.items.filter((item) => item.evidence && item.partial) ?? [];
   const missingItems = result?.items.filter((item) => !item.evidence) ?? [];
+  const detailById = new Map(result?.items.map(({ id }, index) => [id, result.analysis?.details[index]]));
 
-  return (
+  const editor = (
     <>
       {suggest && (
         <section className="fields" aria-label="AI comparison">
@@ -163,12 +167,18 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [] 
         {error && <p role="alert">{error}</p>}
         <button className="button" disabled={busy}>{pending ? "Saving comparison…" : "Compare CV"}</button>
       </form>
+    </>
+  );
 
+  return (
+    <>
+      {!compact && editor}
       {result && (
         <section aria-label="Comparison result" style={{ marginTop: "2rem" }}>
-          <div style={{ background: "#f2effb", padding: "1.25rem", borderRadius: "0.75rem", marginBottom: "1.5rem" }}>
-            <h2 role="status" style={{ fontSize: "1.4rem" }}>How well your CV matches this job: {result.score}%</h2>
+          <div role="status" style={{ background: "#f2effb", padding: "1.25rem", borderRadius: "0.75rem", marginBottom: "1.5rem" }}>
+            <h2 style={{ fontSize: "1.4rem" }}>How well your CV matches this job: {result.score}%</h2>
             <p style={{ margin: "0.5rem 0 0", color: "var(--muted)" }}>{copy.fitScoreExplanation}</p>
+            {compact && <p>{[...missingItems, ...partlySupportedItems].filter(({ required }) => required).length} required items need stronger evidence.</p>}
           </div>
 
           <div style={{ display: "grid", gap: "1.5rem" }}>
@@ -180,6 +190,7 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [] 
                   return (
                     <li key={item.id} style={{ marginBlock: "0.5rem" }}>
                       <strong>{item.title}</strong> · {item.required ? "Required" : "Preferred"}
+                      {detailById.get(item.id) && <p>{detailById.get(item.id)?.category} · {detailById.get(item.id)?.explanation}</p>}
                       {source && <p style={{ margin: "0.2rem 0 0", color: "var(--muted)" }}>{source.section} · Line {source.line}: {source.excerpt}</p>}
                     </li>
                   );
@@ -195,6 +206,7 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [] 
                   return (
                     <li key={item.id} style={{ marginBlock: "0.5rem" }}>
                       <strong>{item.title}</strong> · {item.required ? "Required" : "Preferred"}
+                      {detailById.get(item.id) && <p>{detailById.get(item.id)?.category} · {detailById.get(item.id)?.explanation}</p>}
                       {source && <p style={{ margin: "0.2rem 0 0", color: "var(--muted)" }}>{source.section} · Line {source.line}: {source.excerpt}</p>}
                     </li>
                   );
@@ -208,16 +220,37 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [] 
                 <ul>{missingItems.map((item) => (
                   <li key={item.id} style={{ marginBlock: "0.5rem" }}>
                     <strong>{item.title}</strong> · {item.required ? "Required" : "Preferred"}
-                    <p style={{ margin: "0.2rem 0 0", color: "var(--muted)" }}>No supporting experience selected from your CV.</p>
+                    <p style={{ margin: "0.2rem 0 0", color: "var(--muted)" }}>
+                      {detailById.get(item.id) ? `${detailById.get(item.id)?.category} · ${detailById.get(item.id)?.explanation}` : "No supporting experience selected from your CV."}
+                    </p>
                   </li>
                 ))}</ul>
               </div>
             )}
           </div>
 
+          {result.analysis && <details className="card">
+            <summary>Employer responsibilities and suggested topics</summary>
+            {result.analysis.industry && <p><strong>Industry</strong> {result.analysis.industry}</p>}
+            {result.analysis.responsibilities.length > 0 && <>
+              <h3>Responsibilities from the posting</h3>
+              <ul>{result.analysis.responsibilities.map((item) => <li key={item}>{item}</li>)}</ul>
+            </>}
+            {result.analysis.inferred.length > 0 && <>
+              <h3>Optional preparation topics</h3>
+              <p>These suggestions are outside the CV score.</p>
+              <ul>{result.analysis.inferred.map(({ topic, source }) => <li key={topic}><strong>{topic}</strong><p>Suggested by this passage in the posting: “{source}”</p></li>)}</ul>
+            </>}
+          </details>}
+
+          {compact && <PreparationPlan items={result.items} />}
           <CvSuggestions items={result.items} evidence={evidence} />
         </section>
       )}
+      {compact && <details className="card">
+        <summary>Review or adjust the comparison</summary>
+        {editor}
+      </details>}
     </>
   );
 }

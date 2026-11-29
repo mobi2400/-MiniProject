@@ -409,3 +409,9 @@ commands or commit references when they help someone reproduce the result.
 2026-11-30 | Expand exact-posting import
 - Added Lever's public postings API and Tavily Extract for recognized LinkedIn, Indeed, Naukri, Internshala and Workday posting URLs. Requests use fixed provider API endpoints. Results must match the requested posting, and ambiguous or incomplete results fall back to manual entry.
 - Verified Greenhouse, Lever and Tavily response handling with fixtures, including mismatch, multi-posting and incomplete responses. The local project suite passed 38 tests. Live Tavily extraction and broader company career pages still need verification.
+
+2026-11-30 | Automatic CV analysis and preparation plan
+- Imported jobs open automatic comparison with a saved CV or continue there after upload. The report validates job quotes, cited CV lines, match explanations and requirement categories before saving, and keeps inferred practice topics outside the score.
+- Added prioritized gaps, curated learning links, practice tasks and grouped portfolio project ideas. The report provides a manual comparison fallback and keeps prior results stale when a CV or posting changes.
+- Passed 41 unit and PostgreSQL integration tests, lint and TypeScript. Verified migration replay. Chrome with controlled provider responses verified desktop and mobile, CV upload and reuse, the 60% scoring fixture, evidence and resource links, refresh, deduplication, stale job and CV recalculation, manual fallback and account isolation. Live public Greenhouse and Lever postings also imported successfully.
+- Live OpenAI and Tavily credentials are unavailable in the local environment. Company-site coverage and broader resource coverage remain open. No production data was used.
