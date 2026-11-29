@@ -400,3 +400,8 @@ commands or commit references when they help someone reproduce the result.
 - Added bounded response parsing and tests for URL validation, full-text extraction, and rejected or incomplete responses. Three focused tests, TypeScript, and lint passed.
 - Next.js started but local HTTP checks could not reach the dev listener. The Docker engine was unavailable and the local environment had no database or AI provider configured. Signed-in browser acceptance and other providers are pending, so the new features remain open in features.json.
 - Next: connect saved CVs and automatic matching, add the evidence-backed preparation plan, and verify the complete flow against an isolated database.
+
+2026-11-30 | Version imported jobs and reuse the candidate's saved CV
+- Added migrations and owner-scoped logic for URL-imported preparations. The new preparation copies the candidate's latest saved CV, and correcting a posting creates a separate job version while preserving its original description.
+- Added a database-backed per-account daily quota for job import and comparison calls. The integration tests cover version conflicts, account boundaries, and concurrent requests at the quota boundary.
+- Started local PostgreSQL 16 and verified migration replay, the homepage and account page, and the signed-out redirect. Restored locked dependencies and serialized the test suites that reset the same disposable database.

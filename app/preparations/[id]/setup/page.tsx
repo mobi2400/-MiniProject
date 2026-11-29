@@ -9,6 +9,7 @@ import { JourneyBar } from "../../../../components/JourneyBar";
 import { CvForm } from "./cv-form";
 import { EvidenceForm } from "./evidence-form";
 import { ListingStatus } from "./listing-status";
+import { JobCorrection } from "./job-correction";
 
 export default async function PreparationSetup({ params }: { params: Promise<{ id: string }> }) {
   const accountId = await requireAccount();
@@ -40,7 +41,7 @@ export default async function PreparationSetup({ params }: { params: Promise<{ i
         <h2 className="card-title" id="job-details-heading">Job details</h2>
         {listing && (
           <p>
-            {listing.company} · {listing.location} ·{" "}
+            {[listing.company, listing.location].filter(Boolean).map((value) => `${value} · `)}
             <a href={listing.url} target="_blank" rel="noopener noreferrer">
               Original posting
             </a>
@@ -48,6 +49,7 @@ export default async function PreparationSetup({ params }: { params: Promise<{ i
         )}
         {listing && <ListingStatus id={id} status={listing.status} />}
         <p className="saved-description list-row-meta">{job.description}</p>
+        {listing?.imported_by_url && <JobCorrection key={job.version} id={id} job={job} />}
       </section>
 
       <section aria-labelledby="cv-details-heading" className="card">

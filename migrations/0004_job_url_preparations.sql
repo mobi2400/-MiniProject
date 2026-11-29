@@ -1,0 +1,2 @@
+ALTER TABLE listing_snapshots ADD COLUMN IF NOT EXISTS imported_by_url BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE cv_versions ADD COLUMN IF NOT EXISTS uploaded_at BIGINT;

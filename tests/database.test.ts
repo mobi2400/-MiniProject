@@ -2,12 +2,13 @@ import { test, describe, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { resetDatabase } from "./helpers/db";
 import { db, one, many, run, tx } from "../lib/db";
-import { createPreparation, readTargetJob, readListingSnapshot, deletePreparation } from "../lib/preparations";
+import { createPreparation, readTargetJob, readListingSnapshot, deletePreparation, reviseImportedJob } from "../lib/preparations";
 import { saveCv, readCv, saveCvCorrection } from "../lib/cv";
 import { readCvSource } from "../lib/cv-revision";
 import { saveKeywordConfirmation, readKeywordConfirmations } from "../lib/keyword-confirmations";
 import { saveTailoredDraft, readTailoredDraft } from "../lib/tailored-cv";
 import { hasReadiness, readReassessments } from "../lib/training";
+import { reserveJobIntelligenceRequest } from "../lib/job-intelligence-usage";
 
 describe("Database Integration Tests", () => {
   beforeEach(async () => {
@@ -87,6 +88,46 @@ describe("Database Integration Tests", () => {
 
     const source2 = await readCvSource("acc1", "prep1", 2);
     assert.deepEqual(source2?.source, Buffer.from(originalBytes));
+  });
+
+  test("URL imports use the owner's latest CV and preserve the original posting when corrected", async () => {
+    await createTestAccount("owner", "owner@example.com");
+    await createTestAccount("other", "other@example.com");
+    await createPreparation("owner", "older", "Role A", "Description A");
+    await createPreparation("owner", "latest", "Role B", "Description B");
+    await createPreparation("other", "private", "Role C", "Description C");
+    const evidence = [{ section: "Skills" as const, excerpt: "Built reports with SQL", line: 2 }];
+    await saveCv("owner", "older", "older.txt", new Uint8Array([1]), evidence);
+    await saveCv("owner", "latest", "latest.txt", new Uint8Array([2]), evidence);
+    await saveCv("other", "private", "private.txt", new Uint8Array([3]), evidence);
+    await run("UPDATE cv_versions SET uploaded_at = CASE preparation_id WHEN 'older' THEN 1 WHEN 'latest' THEN 2 ELSE 3 END");
+    const listing = { sourceId: "board", listingId: "12", url: "https://job-boards.greenhouse.io/board/jobs/12",
+      company: "Example", location: "Remote", importedByUrl: true };
+    await createPreparation("owner", "imported", "Imported analyst", "Original description", listing);
+    await createPreparation("owner", "imported", "Repeat fetch", "Ignore on duplicate import", listing);
+    assert.equal((await readListingSnapshot("owner", "imported"))?.imported_by_url, true);
+    assert.equal((await readCv("owner", "imported"))?.filename, "latest.txt");
+    assert.equal((await readCv("owner", "imported"))?.version, 1);
+    assert.equal(await readCv("other", "imported"), undefined);
+    assert.equal(await reviseImportedJob("other", "imported", 1, "Wrong owner", "Changed"), false);
+    assert.equal(await reviseImportedJob("owner", "imported", 1, "Imported analyst", "Original description"), true);
+    assert.equal(await reviseImportedJob("owner", "imported", 1, "Corrected analyst", "Corrected description"), true);
+    assert.equal(await reviseImportedJob("owner", "imported", 1, "Stale title", "Stale change"), false);
+    assert.deepEqual(await readTargetJob("owner", "imported"), {
+      title: "Corrected analyst", description: "Corrected description", version: 2,
+    });
+    assert.equal((await one<{ description: string }>(
+      "SELECT description FROM target_job_versions WHERE preparation_id = $1 AND version = 1", ["imported"],
+    ))?.description, "Original description");
+  });
+
+  test("Job intelligence quotas are isolated and enforced under concurrent requests", async () => {
+    await createTestAccount("owner", "owner@example.com");
+    await createTestAccount("other", "other@example.com");
+    const used = await Promise.all(Array.from({ length: 23 }, () => reserveJobIntelligenceRequest("owner", "import")));
+    assert.equal(used.filter(Boolean).length, 20);
+    assert.equal(await reserveJobIntelligenceRequest("owner", "compare"), true);
+    assert.equal(await reserveJobIntelligenceRequest("other", "import"), true);
   });
 
   test("3. Comparison guard: saveComparison SQL inserts only when cv and job are latest", async () => {

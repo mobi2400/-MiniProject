@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { readCv, saveCv, saveCvCorrection } from "../../../../lib/cv";
 import { isCvSection } from "../../../../lib/cv-text";
 import { extractCvText, extractEvidenceFromNormalizedText } from "../../../../lib/cv-extract";
-import { readTargetJob } from "../../../../lib/preparations";
+import { readListingSnapshot, readTargetJob } from "../../../../lib/preparations";
 import { requireAccount } from "../../../../lib/session";
 
 export async function correctCvSection(preparationId: string, version: number, line: number, _: string, data: FormData) {
@@ -50,5 +50,8 @@ export async function uploadCv(preparationId: string, _: string, data: FormData)
   const saved = await saveCv(accountId, preparationId, file.name, bytes, evidence, extracted.format);
   if (!saved) notFound();
   revalidatePath(`/preparations/${preparationId}/setup`);
+  if ((await readListingSnapshot(accountId, preparationId))?.imported_by_url) {
+    redirect(`/preparations/${preparationId}/analysis`);
+  }
   return "";
 }
