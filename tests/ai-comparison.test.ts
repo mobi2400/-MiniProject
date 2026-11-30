@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { comparisonConfig, groqEndpoint, requestComparison } from "../lib/ai-comparison";
+import { ComparisonRateLimitError, ComparisonRequestSizeError, comparisonConfig, groqEndpoint, requestComparison } from "../lib/ai-comparison";
 
 const description = "Required: Build reports using SQL joins.\nPreferred: Power BI dashboards.";
 const evidence = [
@@ -67,6 +67,20 @@ test("rejects requirement text that is not in the job description", async () => 
 test("rejects citations to CV lines that were not sent", async () => {
   const { request } = mockGroq(items([{ title: "Build reports using SQL joins", evidence: "99" }]));
   await assert.rejects(requestComparison({ apiKey: "k", model: "m" }, description, evidence, request));
+});
+
+test("reports Groq rate limiting and rounds the provider retry window up", async () => {
+  const config = { apiKey: "k", model: "m" };
+  for (const [header, expected] of [["36.045", 37], [null, null]] as const) {
+    await assert.rejects(requestComparison(config, description, evidence, async () =>
+      new Response(null, { status: 429, headers: header ? { "retry-after": header } : {} })),
+    (error) => error instanceof ComparisonRateLimitError && error.retryAfterSeconds === expected);
+  }
+});
+
+test("distinguishes a Groq request size limit", async () => {
+  await assert.rejects(requestComparison({ apiKey: "k", model: "m" }, description, evidence, async () =>
+    new Response(null, { status: 413 })), ComparisonRequestSizeError);
 });
 
 test("rejects cut-off output, non-JSON output, and empty output", async () => {

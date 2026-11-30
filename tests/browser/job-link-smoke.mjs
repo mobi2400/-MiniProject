@@ -192,6 +192,18 @@ async function verifyProviderReport(page, postingUrl) {
     await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
     console.log("PASS AI failure supports a saved manual comparison");
 
+    await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/129");
+    await page.waitForURL("**/analysis");
+    await page.getByRole("alert").getByText(/Groq’s rate limit has been reached\. Try again in about 1 sec/u).waitFor();
+    await page.getByRole("button", { name: "Analyze CV match" }).click();
+    await assertReport(page);
+    console.log("PASS Groq rate-limit message and successful retry");
+
+    await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/130");
+    await page.waitForURL("**/analysis");
+    await page.getByRole("alert").getByText(/Groq rejected this comparison as too large/u).waitFor();
+    console.log("PASS Groq request-size error message");
+
     await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/127");
     await page.waitForURL("**/analysis");
     await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();

@@ -5,6 +5,22 @@ import { requirementCategories, validateJobAnalysis } from "./job-analysis";
 // Groq exposes an OpenAI-compatible chat completions endpoint.
 export const groqEndpoint = "https://api.groq.com/openai/v1/chat/completions";
 
+export class ComparisonRateLimitError extends Error {
+  readonly retryAfterSeconds: number | null;
+
+  constructor(retryAfter: string | null) {
+    super("Comparison provider rate limit reached");
+    const seconds = Number(retryAfter);
+    this.retryAfterSeconds = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
+  }
+}
+
+export class ComparisonRequestSizeError extends Error {
+  constructor() {
+    super("Comparison request exceeds the provider size limit");
+  }
+}
+
 // No default model: set GROQ_COMPARISON_MODEL to a model you have confirmed supports JSON output.
 export function comparisonConfig() {
   const apiKey = process.env.GROQ_API_KEY?.trim();
@@ -73,6 +89,8 @@ async function requestComparisonOutput(
       ],
     }),
   });
+  if (response.status === 429) throw new ComparisonRateLimitError(response.headers.get("retry-after"));
+  if (response.status === 413) throw new ComparisonRequestSizeError();
   if (!response.ok) throw new Error("Comparison provider unavailable");
 
   const result = (await response.json()) as {

@@ -1,13 +1,26 @@
 "use server";
 
 import { notFound } from "next/navigation";
-import { comparisonConfig, requestComparison, requestImportedComparison } from "../../../../lib/ai-comparison";
+import { ComparisonRateLimitError, ComparisonRequestSizeError, comparisonConfig, requestComparison, requestImportedComparison } from "../../../../lib/ai-comparison";
 import { readCv } from "../../../../lib/cv";
 import { calculateCvFit, validateRequirements } from "../../../../lib/cv-fit";
 import { one, run } from "../../../../lib/db";
 import type { JobAnalysis } from "../../../../lib/job-analysis";
 import { readListingSnapshot, readTargetJob } from "../../../../lib/preparations";
 import { requireAccount } from "../../../../lib/session";
+
+function comparisonErrorMessage(error: unknown) {
+  if (error instanceof ComparisonRateLimitError) {
+    const seconds = error.retryAfterSeconds;
+    if (!seconds) return "Groq’s rate limit has been reached. Try again later or compare the CV manually.";
+    const wait = seconds < 60 ? `${seconds} sec` : `${Math.ceil(seconds / 60)} min`;
+    return `Groq’s rate limit has been reached. Try again in about ${wait} or compare the CV manually.`;
+  }
+  if (error instanceof ComparisonRequestSizeError) {
+    return "Groq rejected this comparison as too large. Try a shorter CV or compare it manually.";
+  }
+  return "AI comparison could not be generated. Try again or compare the CV manually.";
+}
 
 export async function suggestComparison(id: string, cvVersion: number, jobVersion: number) {
   const account = await requireAccount();
@@ -24,8 +37,8 @@ export async function suggestComparison(id: string, cvVersion: number, jobVersio
     const latestJob = await readTargetJob(account, id);
     if (latestCv?.version !== cvVersion || latestJob?.version !== jobVersion) return stale;
     return { items };
-  } catch {
-    return { error: "AI comparison could not be generated. Try again or compare the CV manually." };
+  } catch (error) {
+    return { error: comparisonErrorMessage(error) };
   }
 }
 
@@ -56,8 +69,8 @@ export async function analyzeImportedJob(id: string, cvVersion: number, jobVersi
     const { items, analysis } = await requestImportedComparison(config, job.description, cv.evidence);
     const result = await persistComparison(id, cvVersion, jobVersion, items, false, analysis);
     return "error" in result ? { error: result.error } : {};
-  } catch {
-    return { error: "AI comparison could not be generated. Try again or compare the CV manually." };
+  } catch (error) {
+    return { error: comparisonErrorMessage(error) };
   }
 }
 

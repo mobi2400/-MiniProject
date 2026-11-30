@@ -1,4 +1,5 @@
 const live = globalThis.fetch;
+let simulatedRateLimit = false;
 const searchDelay = Number(process.env.CAREERPILOT_TEST_SEARCH_DELAY_MS);
 if (searchDelay > 0) {
   // This fixture is loaded synchronously by Node's --require option.
@@ -36,7 +37,7 @@ globalThis.fetch = (input, options) => {
   }
   if (target.startsWith("https://boards-api.greenhouse.io/v1/boards/careerpilot-fixture/jobs/")) {
     const id = Number(target.split("/").at(-1));
-    if (![123, 124, 125, 127, 128].includes(id)) return Promise.resolve(new Response(null, { status: 404 }));
+    if (![123, 124, 125, 127, 128, 129, 130].includes(id)) return Promise.resolve(new Response(null, { status: 404 }));
     const requirementsOnly = {
       127: "Prepare operational summaries.",
       128: "Facilitate workshop retrospectives.",
@@ -44,7 +45,9 @@ globalThis.fetch = (input, options) => {
     return Promise.resolve(Response.json({ id, title: id === 123 ? "Junior Data Analyst" : "Reporting Analyst",
       company_name: "Example Analytics", location: { name: "Remote" },
       content: requirementsOnly ? `<p>Join our small operations team and support program leads during their weekly planning meetings.</p><h2>Requirements</h2><p>${requirementsOnly}</p>` : "<h2>Responsibilities</h2><p>Build reports for the operations team and work with business stakeholders.</p><h2>Requirements</h2><ul><li>Build reports using SQL.</li><li>Write SQL joins.</li></ul><h2>Preferred qualifications</h2><ul><li>Build Power BI dashboards.</li></ul>" +
-        (id === 125 ? "<p>Simulated provider error for browser verification.</p>" : ""),
+        (id === 125 ? "<p>Simulated provider error for browser verification.</p>" : "") +
+        (id === 129 ? "<p>Simulated provider rate limit for browser verification.</p>" : "") +
+        (id === 130 ? "<p>Simulated request size limit for browser verification.</p>" : ""),
     }));
   }
   if (target === "https://api.groq.com/openai/v1/chat/completions") {
@@ -52,6 +55,11 @@ globalThis.fetch = (input, options) => {
       const body = JSON.parse(options?.body ?? await input.clone().text());
       const { description, excerpts } = JSON.parse(body.messages.find(({ role }) => role === "user").content);
       if (description.includes("Simulated provider error for browser verification.")) return new Response(null, { status: 503 });
+      if (description.includes("Simulated request size limit for browser verification.")) return new Response(null, { status: 413 });
+      if (!simulatedRateLimit && description.includes("Simulated provider rate limit for browser verification.")) {
+        simulatedRateLimit = true;
+        return new Response(null, { status: 429, headers: { "retry-after": "1" } });
+      }
       const reportLine = excerpts.find(({ excerpt }) => /SQL reports/i.test(excerpt));
       const report = String(reportLine?.line ?? "");
       const evidenceQuote = reportLine?.excerpt ?? "";

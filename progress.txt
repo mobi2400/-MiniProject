@@ -479,3 +479,7 @@ commands or commit references when they help someone reproduce the result.
 2026-11-30 | Remove CareerPilot's daily automatic comparison cap
 - Removed the daily CV comparison quota check for imported roles. The job-import quota still uses the existing PostgreSQL table. Existing comparison usage records require no migration.
 - Passed 51 tests, lint, type checking, and the production build. Chrome confirmed that a local account with 20 historic comparisons recorded today can generate a new report. Vercel needs the updated build.
+
+2026-11-30 | Explain Groq rate and request-size failures
+- Replayed the SecurityScorecard posting with fictional CV excerpts. Groq returned HTTP 429 when consecutive requests hit its token rate window and HTTP 413 on a separate request. A later synthetic request for the same posting passed.
+- Both automatic and suggested comparisons now distinguish provider rate limits, including the supplied retry time, and request-size rejections from the generic failure. Passed all 53 tests, lint, type checking, the production build, and local Chrome checks with simulated provider limits. The exact Vercel request and its provider response remain unverified.
