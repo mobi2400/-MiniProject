@@ -78,10 +78,10 @@ try {
   await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill(legacySchema ? "Explain the results" : "SQL joins");
   await requirement.getByLabel("Experience from your CV").selectOption("2");
   await page.getByRole("button", { name: "Compare CV", exact: true }).click();
-  await page.getByText(/matches this job: 100%/u).waitFor();
+  await page.getByText(/CV match score: 100%/u).waitFor();
   if (legacySchema) {
     await page.reload();
-    await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
+    await page.getByRole("heading", { name: /CV match score: 100%/u }).waitFor();
     await page.getByText("Review or adjust the comparison", { exact: true }).click();
     await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill("Explain reporting results");
     await page.getByRole("button", { name: "Compare CV", exact: true }).click();

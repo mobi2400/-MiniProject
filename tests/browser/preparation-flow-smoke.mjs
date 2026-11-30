@@ -72,7 +72,7 @@ try {
   await page.getByRole("group", { name: "Requirement 2" }).getByRole("textbox", { name: "Requirement", exact: true })
     .fill("Write meeting summaries");
   await page.getByRole("button", { name: "Compare CV", exact: true }).click();
-  await page.getByRole("heading", { name: /matches this job: 50%/u }).waitFor();
+  await page.getByRole("heading", { name: /CV match score: 50%/u }).waitFor();
   await actions.getByRole("link", { name: "View practice plan" }).waitFor();
   await capture(page, "match-desktop");
   await actions.getByRole("link", { name: "View practice plan" }).click();

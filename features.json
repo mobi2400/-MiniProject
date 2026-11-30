@@ -1,5 +1,15 @@
 [
   {
+    "id": "scan-cv-match-report",
+    "description": "Candidates can scan their CV match score, evidence gaps, and preparation resources on desktop and mobile.",
+    "steps": [
+      "Complete a comparison with full, partial, and missing CV evidence. Verify the existing score, required-gap count, and three labeled cards appear before the supporting details.",
+      "Open a matched requirement with the keyboard and verify it reveals the original CV evidence. Follow the preparation link and open a suggested practice task while its resource link stays visible.",
+      "Open the same report at a 320-pixel viewport. Verify the score, cards, and preparation resources remain usable without horizontal scrolling. Reload and verify the saved score stays the same."
+    ],
+    "passes": true
+  },
+  {
     "id": "reuse-preparation-reads",
     "description": "The preparation layout and page share one owner-scoped read per render so private role pages load with fewer database round trips.",
     "steps": [

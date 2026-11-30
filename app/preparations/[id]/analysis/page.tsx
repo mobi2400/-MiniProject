@@ -25,13 +25,11 @@ export default async function Analysis({ params }: { params: Promise<{ id: strin
       {listing?.imported_by_url && [listing.company, listing.location || report?.analysis?.location].filter(Boolean).length > 0 && (
         <p>{[listing.company, listing.location || report?.analysis?.location].filter(Boolean).join(" · ")}</p>
       )}
-      {listing?.imported_by_url ? (
-        <details className="card">
-          <summary>View imported job description</summary>
-          <p className="saved-description list-row-meta">{job.description}</p>
-          <Link href={`/preparations/${id}/setup`}>Review or correct the job details</Link>
-        </details>
-      ) : <p className="saved-description" style={{ color: "var(--muted)", marginBlock: "0.5rem 1rem" }}>{job.description}</p>}
+      <details className="card">
+        <summary>{listing?.imported_by_url ? "View imported job description" : "View job description"}</summary>
+        <p className="saved-description list-row-meta">{job.description}</p>
+        <Link href={`/preparations/${id}/setup`}>Review or correct the job details</Link>
+      </details>
       
       {cv ? (
         <>
@@ -42,17 +40,15 @@ export default async function Analysis({ params }: { params: Promise<{ id: strin
               analyze={analyzeImportedJob.bind(null, id, cv.version, job.version)}
               startAutomatically={!stale} stale={stale} />
           )}
-          
-
-          {listing && <KeywordCoverage id={id} jobVersion={job.version} cvVersion={cv.version}
-            description={job.description} evidence={cv.evidence} confirmationList={view.confirmations} />}
-          {listing && <p><Link href={`/preparations/${id}/tailored-cv`}>Tailor CV for this listing</Link></p>}
-
           <CompareForm key={`comparison:${id}:${job.version}:${cv.version}:${Boolean(report)}`} evidence={cv.evidence}
             report={report} save={saveComparison.bind(null, id, cv.version, job.version)}
             compact={Boolean(listing?.imported_by_url || report)}
             suggest={comparisonConfig() ? suggestComparison.bind(null, id, cv.version, job.version) : undefined}
             suggestions={suggestRequirements(job.description)} />
+
+          {listing && <KeywordCoverage id={id} jobVersion={job.version} cvVersion={cv.version}
+            description={job.description} evidence={cv.evidence} confirmationList={view.confirmations} />}
+          {listing && <p><Link href={`/preparations/${id}/tailored-cv`}>Tailor CV for this listing</Link></p>}
         </>
       ) : <p>Upload a CV in preparation setup to compare it with this job.</p>}
 

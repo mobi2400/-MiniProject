@@ -50,11 +50,29 @@ async function importLink(page, url) {
 }
 
 async function assertReport(page) {
-  await page.getByRole("heading", { name: /matches this job: 60%/u }).waitFor();
-  await page.getByRole("heading", { name: "Your preparation plan" }).waitFor();
-  assert.match(await page.getByRole("link", { name: "PostgreSQL tutorial on joins" }).getAttribute("href"), /tutorial-join\.html/u);
-  await page.getByText(/^Practice Join customers and orders/u).waitFor();
-  await page.getByText(/Built SQL reports for the operations team/u).first().waitFor();
+  await page.getByRole("heading", { name: /CV match score: 60%/u }).waitFor();
+  const result = page.getByRole("region", { name: "Comparison result" });
+  await result.getByText("1 required qualification needs stronger CV evidence.", { exact: true }).waitFor();
+  const missing = result.getByRole("region", { name: "Not found in your CV (1)" });
+  const partial = result.getByRole("region", { name: "Your CV partly supports this (1)" });
+  const matched = result.getByRole("region", { name: "Your CV supports this (1)" });
+  await missing.getByText("Build Power BI dashboards.", { exact: true }).waitFor();
+  await partial.getByText("Write SQL joins.", { exact: true }).waitFor();
+  const match = matched.locator("details");
+  await match.locator("summary").waitFor();
+  assert.equal(await match.getByText(/Built SQL reports for the operations team/u).isVisible(), false);
+  await match.locator("summary").press("Enter");
+  await match.getByText(/Built SQL reports for the operations team/u).waitFor();
+  await match.locator("summary").press("Enter");
+  const plan = result.getByRole("region", { name: "Your preparation plan" });
+  const jump = result.getByRole("link", { name: /See what to work on/u });
+  assert.equal(await jump.getAttribute("href"), "#preparation-plan-heading");
+  assert.match(await plan.getByRole("link", { name: "PostgreSQL tutorial on joins" }).getAttribute("href"), /tutorial-join\.html/u);
+  const task = plan.locator("p").filter({ hasText: /^Join customers and orders/u });
+  assert.equal(await task.isVisible(), false);
+  await plan.getByText("Practice SQL joins", { exact: true }).click();
+  await task.waitFor();
+  await plan.getByText("Practice SQL joins", { exact: true }).click();
   await page.getByRole("link", { name: "Tailor CV for this listing" }).waitFor();
 }
 
@@ -66,11 +84,13 @@ async function verifyProviderReport(page, postingUrl) {
   await page.getByLabel("CV file").setInputFiles(cv);
   await page.getByRole("button", { name: "Upload CV" }).click();
   await page.waitForURL("**/analysis");
-  const score = page.getByRole("heading", { name: /matches this job: \d+%/u });
+  const score = page.getByRole("heading", { name: /CV match score: \d+%/u });
   const result = page.getByRole("region", { name: "Comparison result" });
   await result.getByText("Employer responsibilities and suggested topics", { exact: true }).waitFor();
   await result.getByRole("heading", { name: "Your preparation plan" }).waitFor();
-  await result.getByText(/Experience · Line 2: Built SQL reports for the operations team/u).first().waitFor();
+  const matched = result.getByRole("region", { name: /^Your CV supports this/u });
+  await matched.locator("summary").first().click();
+  await matched.getByText(/Built SQL reports for the operations team/u).first().waitFor();
   const displayed = await score.innerText();
   await page.getByText("Review or adjust the comparison", { exact: true }).click();
   const rows = await page.getByRole("group", { name: /^Requirement \d+$/u }).all();
@@ -84,7 +104,7 @@ async function verifyProviderReport(page, postingUrl) {
     earned += weight * (partial ? 0.5 : evidence ? 1 : 0);
     total += weight;
   }
-  assert.match(displayed, new RegExp(`: ${Math.round(100 * earned / total)}%$`, "u"));
+  assert.match(displayed, new RegExp(`:\\s*${Math.round(100 * earned / total)}%$`, "u"));
   await page.reload();
   assert.equal(await score.innerText(), displayed);
 }
@@ -115,12 +135,42 @@ async function verifyProviderReport(page, postingUrl) {
     await page.waitForURL("**/analysis");
     await page.getByText("Comparing your CV with the job posting…").waitFor();
     await assertReport(page);
+    const reportScreenshots = process.env.CAREERPILOT_UI_SCREENSHOTS;
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      if (reportScreenshots) {
+        await mkdir(reportScreenshots, { recursive: true });
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await page.screenshot({ path: resolve(reportScreenshots, `comparison-report-${width}.png`), animations: "disabled", fullPage: true });
+      }
+    }
+    await assertReport(page);
+    await page.getByRole("link", { name: /See what to work on/u }).click();
+    await page.waitForURL("**/analysis#preparation-plan-heading");
+    await page.waitForFunction(() => {
+      const heading = document.getElementById("preparation-plan-heading");
+      const bounds = heading?.getBoundingClientRect();
+      return bounds && bounds.top >= 0 && bounds.bottom <= window.innerHeight;
+    });
+    await page.goto(page.url().split("#")[0]);
+    await assertReport(page);
+    const cvImprovements = page.getByText("CV improvements", { exact: true });
+    const relatedExperience = page.getByLabel(/^Related CV experience for Build Power BI dashboards\./u);
+    assert.equal(await relatedExperience.isVisible(), false);
+    await cvImprovements.click();
+    await relatedExperience.selectOption("2");
+    await cvImprovements.click();
+    await cvImprovements.click();
+    assert.equal(await relatedExperience.inputValue(), "2");
+    await cvImprovements.click();
+    await page.setViewportSize({ width: 1440, height: 900 });
     if (testDatabase) console.log("PASS automatic CV comparison with 20 historical attempts recorded today");
     await page.getByText("Employer responsibilities and suggested topics").click();
     await page.getByText("Explain a report to a nontechnical audience").waitFor();
     await page.getByText("Explore a possible score improvement").click();
     await page.getByText("Hypothetical match 80%", { exact: true }).waitFor();
-    await page.getByRole("heading", { name: /matches this job: 60%/u }).waitFor();
+    await page.getByRole("heading", { name: /CV match score: 60%/u }).waitFor();
     await page.getByRole("link", { name: "Tailor CV for this listing" }).click();
     await page.getByRole("button", { name: "Generate tailored draft" }).click();
     await page.getByRole("heading", { name: "Suggested changes" }).waitFor();
@@ -143,7 +193,7 @@ async function verifyProviderReport(page, postingUrl) {
     await page.getByRole("button", { name: "Save corrected job" }).click();
     await page.waitForURL(report);
     await page.getByText(/CV or job description changed/u).waitFor();
-    assert.equal(await page.getByRole("heading", { name: /matches this job/u }).count(), 0);
+    assert.equal(await page.getByRole("heading", { name: /CV match score/u }).count(), 0);
     await page.getByRole("button", { name: "Recalculate CV match" }).click();
     await assertReport(page);
     await page.getByRole("link", { name: "Back to job and CV" }).click();
@@ -187,9 +237,9 @@ async function verifyProviderReport(page, postingUrl) {
     await manual.getByRole("textbox", { name: "Requirement", exact: true }).fill("Build reports using SQL.");
     await manual.getByLabel("Experience from your CV").selectOption("2");
     await page.getByRole("button", { name: "Compare CV", exact: true }).click();
-    await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
+    await page.getByRole("heading", { name: /CV match score: 100%/u }).waitFor();
     await page.reload();
-    await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
+    await page.getByRole("heading", { name: /CV match score: 100%/u }).waitFor();
     console.log("PASS AI failure supports a saved manual comparison");
 
     await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/129");
@@ -206,7 +256,7 @@ async function verifyProviderReport(page, postingUrl) {
 
     await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/127");
     await page.waitForURL("**/analysis");
-    await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
+    await page.getByRole("heading", { name: /CV match score: 100%/u }).waitFor();
     await page.getByText("No supported keywords were detected in this posting.").waitFor();
     await page.getByRole("link", { name: "Tailor CV for this listing" }).click();
     await page.getByRole("button", { name: "Generate tailored draft" }).click();
@@ -273,7 +323,7 @@ async function verifyProviderReport(page, postingUrl) {
 
     await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/128");
     await page.waitForURL("**/analysis");
-    await page.getByRole("heading", { name: /matches this job: 0%/u }).waitFor();
+    await page.getByRole("heading", { name: /CV match score: 0%/u }).waitFor();
     const noEvidenceAnalysis = page.url();
     await page.getByRole("link", { name: "Tailor CV for this listing" }).click();
     await page.getByRole("heading", { name: "No relevant CV evidence yet" }).waitFor();

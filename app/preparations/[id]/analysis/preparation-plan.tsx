@@ -7,28 +7,31 @@ export function PreparationPlan({ items }: { items: Requirement[] }) {
     <section className="card stack" aria-labelledby="preparation-plan-heading">
       <h2 className="card-title" id="preparation-plan-heading">Your preparation plan</h2>
       {actions.length === 0 ? <p>Your CV shows evidence for every reviewed requirement.</p> : (
-        <ol className="stack">
+        <ol className="comparison-plan">
           {actions.map(({ item, qualification, resource }) => (
             <li key={item.id}>
               <h3>{item.title}</h3>
-              <p>{item.required ? "Required" : "Preferred"} · {item.partial ? "Partial CV evidence" : "No CV evidence found"}</p>
+              <p className="comparison-plan-meta">{item.required ? "Required" : "Preferred"} · {item.partial ? "Partial CV evidence" : "No CV evidence found"}</p>
               {qualification ? (
                 <p>Check whether you meet this qualification or whether the employer accepts an equivalent. If you already meet it, add the relevant verifiable detail to your CV.</p>
               ) : (
                 <>
-                  <p><strong>If you already have experience</strong> Add a specific example with your contribution and its outcome.</p>
                   {resource ? (
                     <>
-                      <p><strong>Learn {resource.topic}</strong> · <a href={resource.url} target="_blank" rel="noopener noreferrer">{resource.label}</a></p>
-                      <p><strong>Practice</strong> {resource.task}</p>
+                      <p><a href={resource.url} target="_blank" rel="noopener noreferrer">{resource.label}</a></p>
+                      <details>
+                        <summary>Practice {resource.topic}</summary>
+                        <p>{resource.task}</p>
+                      </details>
                     </>
-                  ) : <p><strong>If you need practice</strong> Use this requirement to choose one task you can complete and explain. A curated resource is unavailable for this topic.</p>}
+                  ) : <p>Choose a task you can complete and explain. No curated resource is available for this topic.</p>}
                 </>
               )}
             </li>
           ))}
         </ol>
       )}
+      {actions.some(({ qualification }) => !qualification) && <p>If you already have relevant experience, add an example that explains your contribution and its outcome.</p>}
       {projects.length > 0 && (
         <>
           <h3>Portfolio projects</h3>

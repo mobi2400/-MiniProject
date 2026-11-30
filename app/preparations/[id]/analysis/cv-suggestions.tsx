@@ -5,17 +5,12 @@ import type { Requirement } from "../../../../lib/cv-fit";
 import type { CvEvidence } from "../../../../lib/cv-text";
 
 export function CvSuggestions({ items, evidence }: { items: Requirement[]; evidence: CvEvidence[] }) {
-  const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Record<number, number>>({});
   const gaps = items.filter((item) => !item.evidence || item.partial);
   return (
-    <section className="fields" aria-labelledby="suggestions-heading">
-      <h2 id="suggestions-heading">CV improvements</h2>
-      <button type="button" className="button" aria-expanded={open} aria-controls="cv-suggestions"
-        onClick={() => setOpen(!open)}>
-        {open ? "Hide CV improvements" : "Show CV improvements"}
-      </button>
-      <div id="cv-suggestions" hidden={!open}>
+    <details className="card">
+      <summary>CV improvements</summary>
+      <div className="fields">
         {!gaps.length && <p>All reviewed requirements have supporting evidence.</p>}
         {gaps.map((item) => {
           const line = selected[item.id] ?? Number(item.evidence);
@@ -47,6 +42,6 @@ export function CvSuggestions({ items, evidence }: { items: Requirement[]; evide
           );
         })}
       </div>
-    </section>
+    </details>
   );
 }
