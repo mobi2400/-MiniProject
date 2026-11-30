@@ -2,7 +2,8 @@ import Link from "next/link";
 import { PreparationActions } from "../../../../components/JourneyBar";
 import { notFound } from "next/navigation";
 import { requireAccount } from "../../../../lib/session";
-import { readTailoredDraft, readTailoringContext } from "../../../../lib/tailored-cv";
+import { getPreparationView } from "../../../../lib/preparation-view";
+import { buildTailoringContext, readTailoredDraft } from "../../../../lib/tailored-cv";
 import { generateTailoredDraft } from "./actions";
 import { DraftButton } from "./draft-button";
 
@@ -13,9 +14,11 @@ export default async function TailoredCv({ params, searchParams }: {
   const account = await requireAccount();
   const { id } = await params;
   const base = `/preparations/${id}`;
-  const [context, draft, query] = await Promise.all([
-    readTailoringContext(account, id), readTailoredDraft(account, id), searchParams,
+  const [view, draft, query] = await Promise.all([
+    getPreparationView(account, id),
+    readTailoredDraft(account, id), searchParams,
   ]);
+  const context = buildTailoringContext(view);
   if (!context) notFound();
   const { job, listing, cv, edits, hasComparison } = context;
   const current = draft && draft.cvVersion === cv?.version && draft.jobVersion === job.version &&

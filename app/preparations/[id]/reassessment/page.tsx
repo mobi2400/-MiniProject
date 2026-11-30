@@ -1,9 +1,8 @@
 import { notFound, redirect } from "next/navigation";
-import { readTargetJob } from "../../../../lib/preparations";
+import { getPreparationView } from "../../../../lib/preparation-view";
 import { requireAccount } from "../../../../lib/session";
-import { hasReadiness, readDiagnostic, readReassessments } from "../../../../lib/training";
+import { hasReadiness, readReassessments } from "../../../../lib/training";
 import { sqlJoinQuestions, qualifyingAttempts } from "../../../../lib/training-bank";
-import { getStage } from "../../../../lib/journey";
 import { JourneyBar, PreparationActions } from "../../../../components/JourneyBar";
 import { startReassessment, submitReassessment } from "./actions";
 import { copy } from "../../../../lib/copy";
@@ -11,13 +10,12 @@ import { copy } from "../../../../lib/copy";
 export default async function Reassessment({ params }: { params: Promise<{ id: string }> }) {
   const account = await requireAccount();
   const { id } = await params;
-  const job = await readTargetJob(account, id);
-  if (!job) notFound();
-  const diag = await readDiagnostic(account, id, job.version);
-  if (!diag?.submittedAt) redirect(`/preparations/${id}/offer`);
+  const view = await getPreparationView(account, id);
+  if (!view) notFound();
+  const { job, stage } = view;
+  if (!view.diagnosticSubmitted) redirect(`/preparations/${id}/offer`);
   const attempts = await readReassessments(account, id, job.version);
   const latest = attempts.at(-1);
-  const stage = await getStage(account, id);
   const ready = stage.step === 5;
   const passedChecks = hasReadiness(attempts);
 

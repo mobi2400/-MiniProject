@@ -1,19 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { readCvRevision } from "../../../../lib/cv-revision";
-import { readTargetJob } from "../../../../lib/preparations";
+import { buildCvRevision } from "../../../../lib/cv-revision";
+import { getPreparationView } from "../../../../lib/preparation-view";
 import { requireAccount } from "../../../../lib/session";
-import { getStage } from "../../../../lib/journey";
 import { JourneyBar, PreparationActions } from "../../../../components/JourneyBar";
 import { copy } from "../../../../lib/copy";
 
 export default async function RevisedCv({ params }: { params: Promise<{ id: string }> }) {
   const account = await requireAccount();
   const { id } = await params;
-  const job = await readTargetJob(account, id);
-  if (!job) notFound();
-  const revision = await readCvRevision(account, id);
-  const stage = await getStage(account, id);
+  const view = await getPreparationView(account, id);
+  if (!view) notFound();
+  const { job, stage } = view;
+  const revision = buildCvRevision(view);
 
   return (
     <main className="shell form-page preparation-page" id="main-content">

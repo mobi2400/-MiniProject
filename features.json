@@ -1,5 +1,15 @@
 [
   {
+    "id": "reuse-preparation-reads",
+    "description": "The preparation layout and page share one owner-scoped read per render so private role pages load with fewer database round trips.",
+    "steps": [
+      "Open a saved role's setup, CV match, skill practice, and revised CV pages on a compiled build. Verify the layout and page share the same preparation query.",
+      "Replace the CV or change practice progress and revisit the affected pages. Verify the views use the latest saved state.",
+      "Open the same private preparation while signed in as another user and verify access is denied. Repeat a cached job search and verify the caller's own quota is shown."
+    ],
+    "passes": true
+  },
+  {
     "id": "record-self-guided-practice",
     "description": "Candidates can record self-guided practice for required skills that have no built-in checks and advance to Revised CV.",
     "steps": [

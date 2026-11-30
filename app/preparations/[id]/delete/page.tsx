@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { readTargetJob } from "../../../../lib/preparations";
+import { getPreparationView } from "../../../../lib/preparation-view";
 import { requireAccount } from "../../../../lib/session";
 import { confirmDeletion } from "./actions";
 
@@ -10,8 +10,9 @@ export default async function DeletePreparation({ params, searchParams }: {
 }) {
   const account = await requireAccount();
   const { id } = await params;
-  const job = await readTargetJob(account, id);
-  if (!job) notFound();
+  const view = await getPreparationView(account, id);
+  if (!view) notFound();
+  const { job } = view;
   return (
     <main className="shell form-page preparation-page" id="main-content">
       <header className="preparation-title"><h1>Delete preparation</h1><p>{job.title}</p></header>

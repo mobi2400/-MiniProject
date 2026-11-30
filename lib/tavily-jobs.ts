@@ -136,22 +136,23 @@ export async function discoverJobsWithTavily(
   const cacheKey = normalizeCacheKey(titles, location);
   const now = Date.now();
 
-  const cachedRow = await one<{ results_json: string; fetched_at: string | number }>(
-    "SELECT results_json, fetched_at FROM job_discovery_cache WHERE cache_key = $1",
-    [cacheKey],
-  );
-  const fetchedAt = cachedRow ? Number(cachedRow.fetched_at) : 0;
-  if (cachedRow && now - fetchedAt < CACHE_TTL_MS) {
-    const remainingToday = await getRemainingDiscoveryQuota(accountId);
+  const lookup = await one<{ results_json: string | null; fetched_at: number | null; searches: number | null }>(`
+    SELECT c.results_json, c.fetched_at, u.searches
+    FROM (VALUES (1)) AS lookup(n)
+    LEFT JOIN job_discovery_cache c ON c.cache_key = $1
+    LEFT JOIN job_discovery_usage u ON u.account_id = $2 AND u.day = $3
+  `, [cacheKey, accountId, todayKey()]);
+  const remaining = Math.max(0, DAILY_SEARCH_LIMIT - (lookup?.searches ?? 0));
+  const fetchedAt = lookup?.fetched_at ?? 0;
+  if (lookup?.results_json && now - fetchedAt < CACHE_TTL_MS) {
     return {
-      jobs: JSON.parse(cachedRow.results_json) as DiscoveredJob[],
+      jobs: JSON.parse(lookup.results_json) as DiscoveredJob[],
       cached: true,
       checkedAt: fetchedAt,
-      remainingToday,
+      remainingToday: remaining,
     };
   }
 
-  const remaining = await getRemainingDiscoveryQuota(accountId);
   if (remaining <= 0) {
     throw new Error("Daily web job search limit reached. Try again tomorrow or use saved board searches.");
   }

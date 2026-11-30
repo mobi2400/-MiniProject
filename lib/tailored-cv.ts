@@ -1,10 +1,9 @@
 import { analyzeKeywords } from "./ats-keywords";
-import { readCv } from "./cv";
 import type { Requirement } from "./cv-fit";
 import type { CvEvidence } from "./cv-text";
 import { one, run } from "./db";
-import { readKeywordConfirmations, type Confirmation } from "./keyword-confirmations";
-import { readListingSnapshot, readTargetJob } from "./preparations";
+import type { Confirmation } from "./keyword-confirmations";
+import type { readPreparationView } from "./preparation-view";
 
 export type TailoredEdit = {
   terms: string[];
@@ -61,23 +60,11 @@ export function buildTailoredEdits(description: string, evidence: CvEvidence[], 
   return [...edits.values()];
 }
 
-export async function readTailoringContext(account: string, id: string) {
-  const [job, listing, cv] = await Promise.all([
-    readTargetJob(account, id),
-    readListingSnapshot(account, id),
-    readCv(account, id),
-  ]);
-  if (!job || !listing) return null;
+export function buildTailoringContext(view: Awaited<ReturnType<typeof readPreparationView>>) {
+  if (!view?.listing) return null;
+  const { job, listing, cv, comparison, confirmations } = view;
   if (!cv) return { job, listing, cv, edits: [], hasComparison: false };
-  const [confirmations, comparison] = await Promise.all([
-    readKeywordConfirmations(account, id, job.version),
-    one<{ items_json: string }>(`
-      SELECT c.items_json FROM cv_comparisons c JOIN preparations p ON p.id = c.preparation_id
-      WHERE p.account_id = $1 AND p.id = $2 AND c.cv_version = $3 AND c.job_version = $4
-    `, [account, id, cv.version, job.version]),
-  ]);
-  const edits = buildTailoredEdits(job.description, cv.evidence, confirmations,
-    comparison ? JSON.parse(comparison.items_json) as Requirement[] : []);
+  const edits = buildTailoredEdits(job.description, cv.evidence, confirmations, comparison?.items);
   return { job, listing, cv, edits, hasComparison: Boolean(comparison) };
 }
 

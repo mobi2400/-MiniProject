@@ -1,13 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { readCv } from "../../../../lib/cv";
-import type { Requirement } from "../../../../lib/cv-fit";
-import { readTargetJob } from "../../../../lib/preparations";
+import { getPreparationView } from "../../../../lib/preparation-view";
 import { requireAccount } from "../../../../lib/session";
-import { hasReadiness, practiceComparisonRevision, practiceProgress, readDiagnostic, readPracticeComparison, readReassessments } from "../../../../lib/training";
+import { hasReadiness, practiceComparisonRevision, practiceProgress } from "../../../../lib/training";
 import { hasCoverage, qualifyingAttempts, readinessThreshold } from "../../../../lib/training-bank";
 import { startDiagnostic } from "../diagnostic/actions";
-import { resolveJourneyStage } from "../../../../lib/journey";
 import { JourneyBar, PreparationActions } from "../../../../components/JourneyBar";
 import { copy } from "../../../../lib/copy";
 import { skillLabel } from "../../../../lib/skill-label";
@@ -20,25 +17,19 @@ export default async function Offer({ params, searchParams }: {
 }) {
   const account = await requireAccount();
   const { id } = await params;
-  const [job, cv, query] = await Promise.all([readTargetJob(account, id), readCv(account, id), searchParams]);
-  if (!job) notFound();
-  const [comparison, diagnostic, attempts] = await Promise.all([
-    cv && readPracticeComparison(account, id, cv.version, job.version),
-    readDiagnostic(account, id, job.version),
-    readReassessments(account, id, job.version),
-  ]);
-  const required = comparison ? (JSON.parse(comparison.items_json) as Requirement[]).filter((item) => item.required) : [];
-  const practiced = comparison?.practiced_requirement_ids ?? [];
-  const revision = comparison ? practiceComparisonRevision(comparison.items_json) : "";
+  const [view, query] = await Promise.all([getPreparationView(account, id), searchParams]);
+  if (!view) notFound();
+  const { job, cv, comparison, stage, attempts, diagnosticExists, diagnosticSubmitted } = view;
+  const required = view.required ?? [];
+  const practiced = comparison?.practiced ?? [];
+  const revision = comparison ? practiceComparisonRevision(comparison.itemsJson) : "";
   const { hasChecks, remaining, ready } = practiceProgress(required, practiced, attempts);
   const hasSelfGuided = required.some(({ title }) => !hasCoverage(title));
   const checksPassed = hasReadiness(attempts);
-  const stage = resolveJourneyStage(id, { hasJob: true, hasCv: Boolean(cv), required: comparison ? required : null,
-    diagnosticSubmitted: Boolean(diagnostic?.submittedAt), attempts, practiced });
   const base = `/preparations/${id}`;
   const browseResources = { href: `${base}/analysis#preparation-plan-heading`, label: "Review preparation resources" };
   const next = ready ? { href: `${base}/revised-cv`, label: "Review revised CV" }
-    : hasChecks && diagnostic?.submittedAt && !checksPassed ? { href: `${base}/reassessment`, label: "Continue skill checks" }
+    : hasChecks && diagnosticSubmitted && !checksPassed ? { href: `${base}/reassessment`, label: "Continue skill checks" }
       : hasSelfGuided || (comparison && required.length === 0) ? browseResources : undefined;
 
   return (
@@ -92,9 +83,9 @@ export default async function Offer({ params, searchParams }: {
               </p>
               <p><strong>{copy.practiceFreeDuringPilot}</strong></p>
               <div className="cluster">
-                {diagnostic ? (
+                {diagnosticExists ? (
                   <Link className="button" href={`/preparations/${id}/diagnostic`}>
-                    {diagnostic.submittedAt ? "View skill check feedback" : copy.resumeDiagnostic}
+                    {diagnosticSubmitted ? "View skill check feedback" : copy.resumeDiagnostic}
                   </Link>
                 ) : (
                   <form className="fields" action={startDiagnostic.bind(null, id)}>

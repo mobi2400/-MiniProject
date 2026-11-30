@@ -1,12 +1,13 @@
 "use server";
 
 import { notFound, redirect } from "next/navigation";
+import { readPreparationView } from "../../../../lib/preparation-view";
 import { requireAccount } from "../../../../lib/session";
-import { readTailoringContext, saveTailoredDraft } from "../../../../lib/tailored-cv";
+import { buildTailoringContext, saveTailoredDraft } from "../../../../lib/tailored-cv";
 
 export async function generateTailoredDraft(id: string) {
   const account = await requireAccount();
-  const context = await readTailoringContext(account, id);
+  const context = buildTailoringContext(await readPreparationView(account, id));
   if (!context) notFound();
   const { job, cv, edits } = context;
   if (!cv) redirect(`/preparations/${id}/setup`);

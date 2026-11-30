@@ -1,21 +1,16 @@
-import { readCv } from "./cv";
-import type { Requirement } from "./cv-fit";
 import type { CvFormat } from "./cv-extract";
 import { one } from "./db";
-import { readTargetJob } from "./preparations";
-import { practiceProgress, readPracticeComparison, readReassessments } from "./training";
+import { readPreparationView } from "./preparation-view";
 
 export async function readCvRevision(account: string, id: string) {
-  const [job, cv] = await Promise.all([readTargetJob(account, id), readCv(account, id)]);
-  if (!job || !cv) return null;
-  const [report, reassessments] = await Promise.all([
-    readPracticeComparison(account, id, cv.version, job.version),
-    readReassessments(account, id, job.version),
-  ]);
-  if (!report) return null;
-  const requirements = JSON.parse(report.items_json) as Requirement[];
-  const required = requirements.filter((item) => item.required);
-  if (!practiceProgress(required, report.practiced_requirement_ids, reassessments).ready) return null;
+  const view = await readPreparationView(account, id);
+  return view ? buildCvRevision(view) : null;
+}
+
+export function buildCvRevision(view: NonNullable<Awaited<ReturnType<typeof readPreparationView>>>) {
+  const { job, cv, comparison, stage } = view;
+  if (!cv || !comparison || stage.step !== 5) return null;
+  const requirements = comparison.items;
   const edits = cv.evidence.flatMap((source) => {
     const matches = requirements.filter((item) => item.evidence === String(source.line));
     return matches.length ? [{ ...source, requirements: matches.map(({ title }) => title) }] : [];

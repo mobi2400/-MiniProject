@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { readCv } from "../../../../lib/cv";
-import { readListingSnapshot, readTargetJob } from "../../../../lib/preparations";
+import { getPreparationView } from "../../../../lib/preparation-view";
 import { requireAccount } from "../../../../lib/session";
-import { getStage } from "../../../../lib/journey";
 import { copy } from "../../../../lib/copy";
 import { greenhouseJobUrl, parseJobUrl } from "../../../../lib/job-url";
 import { JourneyBar, PreparationActions } from "../../../../components/JourneyBar";
@@ -15,13 +13,9 @@ import { JobCorrection } from "./job-correction";
 export default async function PreparationSetup({ params }: { params: Promise<{ id: string }> }) {
   const accountId = await requireAccount();
   const { id } = await params;
-  const [job, cv, listing, stage] = await Promise.all([
-    readTargetJob(accountId, id),
-    readCv(accountId, id),
-    readListingSnapshot(accountId, id),
-    getStage(accountId, id),
-  ]);
-  if (!job) notFound();
+  const view = await getPreparationView(accountId, id);
+  if (!view) notFound();
+  const { job, cv, listing, stage } = view;
   const sourceUrl = listing && parseJobUrl(listing.url);
   const canCheckListing = listing && listing.source_id !== "manual-url" &&
     (!listing.imported_by_url || (sourceUrl && greenhouseJobUrl(sourceUrl)));

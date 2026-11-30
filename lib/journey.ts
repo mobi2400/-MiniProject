@@ -1,7 +1,5 @@
-import { readTargetJob } from "./preparations";
-import { readCv } from "./cv";
 import type { Requirement } from "./cv-fit";
-import { hasReadiness, practiceProgress, readDiagnostic, readPracticeComparison, readReassessments } from "./training";
+import { hasReadiness, practiceProgress } from "./training";
 
 export type JourneyStage = {
   step: number; // 1 to 5
@@ -91,25 +89,4 @@ export function resolveJourneyStage(preparationId: string, progress: {
     nextAction: { label: "Next: View practice available", href: `${base}/offer` },
     backAction: { label: "Back to CV match", href: `${base}/analysis` },
   };
-}
-
-export async function getStage(accountId: string, preparationId: string): Promise<JourneyStage> {
-  const [job, cv] = await Promise.all([readTargetJob(accountId, preparationId), readCv(accountId, preparationId)]);
-  const progress = { hasJob: Boolean(job), hasCv: Boolean(cv), required: null, practiced: [], diagnosticSubmitted: false, attempts: [] };
-  if (!job || !cv) return resolveJourneyStage(preparationId, progress);
-
-  const comparison = await readPracticeComparison(accountId, preparationId, cv.version, job.version);
-  if (!comparison) return resolveJourneyStage(preparationId, progress);
-
-  const [diagnostic, attempts] = await Promise.all([
-    readDiagnostic(accountId, preparationId, job.version),
-    readReassessments(accountId, preparationId, job.version),
-  ]);
-  return resolveJourneyStage(preparationId, {
-    ...progress,
-    required: (JSON.parse(comparison.items_json) as Requirement[]).filter(({ required }) => required),
-    practiced: comparison.practiced_requirement_ids,
-    diagnosticSubmitted: Boolean(diagnostic?.submittedAt),
-    attempts,
-  });
 }

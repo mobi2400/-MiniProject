@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { one } from "../../../lib/db";
+import { getPreparationView } from "../../../lib/preparation-view";
 import { requireAccount } from "../../../lib/session";
 
 export default async function PreparationLayout({ children, params }: {
@@ -9,6 +9,6 @@ export default async function PreparationLayout({ children, params }: {
 }) {
   const [account, { id }] = await Promise.all([requireAccount(), params]);
   // Validate access before the route's loading boundary can stream a successful response.
-  if (!await one("SELECT 1 FROM preparations WHERE id = $1 AND account_id = $2", [id, account])) notFound();
+  if (!await getPreparationView(account, id)) notFound();
   return children;
 }

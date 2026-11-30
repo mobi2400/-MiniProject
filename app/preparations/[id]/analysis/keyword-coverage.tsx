@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { analyzeKeywords } from "../../../../lib/ats-keywords";
 import type { CvEvidence } from "../../../../lib/cv-text";
-import { readKeywordConfirmations } from "../../../../lib/keyword-confirmations";
+import type { Confirmation } from "../../../../lib/keyword-confirmations";
 import { KeywordForm } from "./keyword-form";
 
-export async function KeywordCoverage({ account, id, jobVersion, cvVersion, description, evidence }: {
-  account: string; id: string; jobVersion: number; cvVersion: number; description: string; evidence: CvEvidence[];
+export function KeywordCoverage({ id, jobVersion, cvVersion, description, evidence, confirmationList }: {
+  id: string; jobVersion: number; cvVersion: number; description: string; evidence: CvEvidence[];
+  confirmationList: Confirmation[];
 }) {
   const { keywords, covered, estimate } = analyzeKeywords(description, evidence);
-  const confirmationList = await readKeywordConfirmations(account, id, jobVersion);
   const confirmations = new Map(confirmationList.map((entry) => [entry.term, entry]));
   return (
     <section aria-labelledby="keyword-heading" className="role-progress">

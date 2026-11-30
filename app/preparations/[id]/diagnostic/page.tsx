@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
-import { readTargetJob } from "../../../../lib/preparations";
+import { getPreparationView } from "../../../../lib/preparation-view";
 import { requireAccount } from "../../../../lib/session";
 import { readDiagnostic } from "../../../../lib/training";
-import { getStage } from "../../../../lib/journey";
 import { JourneyBar, PreparationActions } from "../../../../components/JourneyBar";
 import { submitDiagnostic } from "./actions";
 import { JoinPractice } from "./practice";
@@ -14,10 +13,11 @@ export default async function Diagnostic({ params, searchParams }: {
 }) {
   const account = await requireAccount();
   const { id } = await params;
-  const job = await readTargetJob(account, id);
-  const attempt = job && (await readDiagnostic(account, id, job.version));
-  if (!job || !attempt) notFound();
-  const stage = await getStage(account, id);
+  const view = await getPreparationView(account, id);
+  if (!view?.diagnosticExists) notFound();
+  const { job, stage } = view;
+  const attempt = await readDiagnostic(account, id, job.version);
+  if (!attempt) notFound();
   const question = attempt.question;
 
   return (
