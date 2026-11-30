@@ -36,7 +36,7 @@ export async function authenticate(_: string, formData: FormData): Promise<strin
       "SELECT id, password_hash FROM accounts WHERE email = $1",
       [email],
     );
-    const [salt, hash] = account?.password_hash.split(":") ?? ["missing-account", "00".repeat(64)];
+    const [salt, hash] = account?.password_hash?.split(":") ?? ["missing-account", "00".repeat(64)];
     const candidate = (await derive(password, salt, 64)) as Buffer;
     if (!timingSafeEqual(candidate, Buffer.from(hash, "hex")) || !account) return "Email or password is incorrect.";
     accountId = account.id;
