@@ -64,7 +64,7 @@ async function requestComparisonOutput(
             ...(imported ? [
               "Only score explicit applicant requirements. Preserve required or preferred priority, including the section heading. Merge duplicates, keep either-or qualifications together, and separate responsibilities from qualifications.",
               `For each item also return category (one of ${requirementCategories.join(", ")}), explanation (max 350 characters), and evidenceQuote (exact text from the cited CV line or empty if unsupported). Explain what is missing for a partial match.`,
-              "Also return responsibilities (up to 12 exact posting quotes), inferred (up to 6 objects with topic and exact supporting posting quote in source), industry and location (exact posting quotes or empty strings). Keep inferred practice topics out of the items array.",
+              'Also return responsibilities (up to 12 exact posting quotes), inferred (up to 6 objects shaped as {"topic":"practice topic","source":"exact supporting posting quote"}), industry and location (exact posting quotes or empty strings). Keep inferred practice topics out of the items array.',
               "Never invent facts, metrics, credentials, hiring criteria, or links.",
             ] : []),
           ].join(" "),

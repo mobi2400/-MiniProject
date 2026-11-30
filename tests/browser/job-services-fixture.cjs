@@ -48,7 +48,7 @@ globalThis.fetch = (input, options) => {
       ].filter(({ title }) => description.includes(title));
       await new Promise((resolve) => setTimeout(resolve, 1200));
       const responsibilities = ["Build reports for the operations team and work with business stakeholders."];
-      const inferred = [{ topic: "Explain a report to a nontechnical audience", source: responsibilities[0] }];
+      const inferred = [{ topic: "Explain a report to a nontechnical audience", quote: responsibilities[0] }];
       return Response.json({ choices: [{ finish_reason: "stop", message: {
         content: JSON.stringify({ items, responsibilities, inferred, industry: "", location: "" }),
       } }] });

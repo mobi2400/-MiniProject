@@ -22,16 +22,35 @@ test("validates separate explicit matches, quoted CV evidence and inferred pract
   assert.equal(report?.analysis.details[0].evidenceQuote, "Built SQL reports");
 });
 
-test("rejects unsupported job claims, fabricated CV quotes, duplicate requirements and malformed metadata", () => {
+test("rejects unsupported scored requirements, fabricated CV quotes and duplicate requirements", () => {
   const invalidItems = [
     { ...output, items: [{ ...item, title: "Maintain Kubernetes" }] },
     { ...output, items: [{ ...item, evidenceQuote: "Joined three source tables" }] },
     { ...output, items: [{ ...item, evidence: "9" }] },
     { ...output, items: [item, { ...item, title: "Write SQL joins" }] },
-    { ...output, inferred: [{ topic: "Python", source: "Build a machine learning model" }] },
-    { ...output, location: 3 },
   ];
   for (const invalid of invalidItems) assert.equal(validateJobAnalysis(invalid, description, evidence), null);
+});
+
+test("keeps the scoreable report when optional posting details have unexpected fields", async () => {
+  const source = output.responsibilities[0];
+  const report = await requestImportedComparison({ apiKey: "fixture", model: "fixture" }, description, evidence, async () =>
+    Response.json({
+      choices: [{ finish_reason: "stop", message: { content: JSON.stringify({
+        items: output.items,
+        responsibilities: [source, "Own the infrastructure"],
+        inferred: [
+          { topic: "Practice presenting a report", quote: source },
+          { topic: "Write SQL joins", source },
+          { topic: "Python", source: "Build a machine learning model" },
+        ],
+        location: 3,
+      }) } }],
+    }));
+  assert.deepEqual(report.items, validateJobAnalysis(output, description, evidence)?.items);
+  assert.deepEqual(report.analysis.responsibilities, [source]);
+  assert.deepEqual(report.analysis.inferred, [{ topic: "Practice presenting a report", source }]);
+  assert.equal(report.analysis.location, "");
 });
 
 test("keeps posting text in the data payload and rejects failed provider responses", async () => {

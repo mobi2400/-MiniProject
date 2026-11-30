@@ -26,7 +26,7 @@ export function validateJobAnalysis(value: unknown, description: string, evidenc
   if (!value || typeof value !== "object") return null;
   const candidate = value as Record<string, unknown>;
   const items = validateRequirements(candidate.items, evidence.map(({ line }) => line));
-  if (!items || !Array.isArray(candidate.items) || !Array.isArray(candidate.responsibilities) || !Array.isArray(candidate.inferred)) return null;
+  if (!items || !Array.isArray(candidate.items)) return null;
 
   const seen = new Set<string>();
   const evidenceByLine = new Map(evidence.map(({ line, excerpt }) => [String(line), excerpt]));
@@ -44,19 +44,28 @@ export function validateJobAnalysis(value: unknown, description: string, evidenc
   }
 
   const { responsibilities, inferred, industry, location } = candidate;
-  if (responsibilities.length > 12 || !responsibilities.every((item) => sourceQuote(item, description)) || inferred.length > 6 ||
-    (industry !== "" && !sourceQuote(industry, description, 160)) || (location !== "" && !sourceQuote(location, description, 160))) return null;
+  const confirmedResponsibilities = Array.isArray(responsibilities)
+    ? [...new Set(responsibilities.filter((item) => sourceQuote(item, description)))].slice(0, 12)
+    : [];
   const suggestions: JobAnalysis["inferred"] = [];
-  for (const item of inferred) {
-    if (!item || typeof item !== "object" || typeof item.topic !== "string" || item.topic.length > 200 ||
-      !normalize(item.topic) || !sourceQuote(item.source, description)) return null;
+  for (const item of Array.isArray(inferred) ? inferred : []) {
+    if (suggestions.length === 6) break;
+    if (!item || typeof item !== "object" || typeof item.topic !== "string" || item.topic.length > 200) continue;
+    // The provider sometimes calls the supporting passage "quote".
+    const source = item.source ?? item.quote;
     const key = normalize(item.topic);
-    if (seen.has(key)) return null;
+    if (!key || seen.has(key) || !sourceQuote(source, description)) continue;
     seen.add(key);
-    suggestions.push({ topic: item.topic.trim(), source: item.source });
+    suggestions.push({ topic: item.topic.trim(), source });
   }
   return {
     items,
-    analysis: { details, responsibilities: [...new Set(responsibilities)], inferred: suggestions, industry, location } as JobAnalysis,
+    analysis: {
+      details,
+      responsibilities: confirmedResponsibilities,
+      inferred: suggestions,
+      industry: sourceQuote(industry, description, 160) ? industry : "",
+      location: sourceQuote(location, description, 160) ? location : "",
+    },
   };
 }

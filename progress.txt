@@ -458,3 +458,8 @@ commands or commit references when they help someone reproduce the result.
 - Restored structured report validation and persistence for imported jobs while retaining Groq. The report shows the preparation plan, cited requirements, and suggested topics outside the CV score. Corrected the provider disclosure and removed duplicate database settings in the environment template.
 - Updated the browser fixtures for Groq and Tavily. Verified 49 unit and PostgreSQL integration tests, lint, type checking, and the production build. All three Chrome suites passed on the compiled app, including the mobile discovery result action, URL import, stale reports, provider failure recovery, role isolation, and revised CV download.
 - Used a disposable local database and controlled provider responses. Live provider verification and deployment remain separate from the UI review.
+
+2026-11-30 | Recover imported-job CV reports from optional provider fields
+- Reproduced the generic automatic comparison error with a synthetic avionics posting and CV. Groq returned valid scored requirements and used `quote` instead of `source` for inferred topics, which invalidated the report.
+- Updated the comparison prompt and report validator to accept the alternate field when it cites an exact posting passage. Invalid optional details are dropped while scored requirements and CV citations retain strict validation. Added unit and browser regression coverage.
+- Passed 50 unit and PostgreSQL integration tests, lint, type checking, the production build, and the job-link Chrome suite with provider fixtures. The configured Groq service also passed the synthetic avionics repro. Deployment and the original SpaceX report remain unverified.
