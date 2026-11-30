@@ -1,5 +1,16 @@
 [
   {
+    "id": "navigate-candidate-workspace",
+    "description": "Candidates can navigate the signed-in workspace on desktop and mobile.",
+    "steps": [
+      "Sign in and use the workspace navigation to move between Dashboard, Find jobs, Profile and Add a job. Verify each destination and its active state.",
+      "Open a saved preparation and verify the dashboard remains identified as its parent section.",
+      "Repeat with a narrow viewport and verify all navigation is reachable without horizontal overflow. Enable reduced motion and verify the route transition is disabled.",
+      "Sign out from the workspace and verify protected destinations redirect to sign-in."
+    ],
+    "passes": true
+  },
+  {
     "id": "home-explains-application",
     "description": "A visitor can learn what the application does from the homepage before signing in.",
     "steps": [

@@ -438,3 +438,8 @@ commands or commit references when they help someone reproduce the result.
 - Fixed requestComparison destructuring in app/preparations/[id]/analysis/actions.ts (analyzeImportedJob) and noted removing the obsolete compact prop on CompareForm in app/preparations/[id]/analysis/page.tsx.
 - Ran npm test (49 tests: 32 unit/extraction/analysis/job-URL/scoring/skill tests passed; 17 DB/Tavily integration tests require TEST_DATABASE_URL and ALLOW_REMOTE_TEST_DB=1 when targeting a remote Neon host).
 - Next: finish saving app/preparations/[id]/analysis/page.tsx, run npm run build, npx tsc --noEmit, npm run lint, and execute integration tests against a dedicated test/branch database with ALLOW_REMOTE_TEST_DB=1.
+
+2026-11-30 | Candidate workspace navigation and visual foundation
+- Researched the shadcn/ui example and open-source repository, Primer React layout, and Teal job-stage guidance. The workspace prioritizes next actions for students, new graduates, and early-career applicants managing a few target roles.
+- Added the navy and mint workspace navigation with a persistent desktop rail, a compact two-row mobile header, and the locally hosted Manrope font. The route entry animation respects reduced motion.
+- Verified the homepage and sign-in baseline, then exercised signed-in navigation, active destinations, job creation, 320 px width, reduced motion, and sign-out in Chrome backed by a disposable PostgreSQL database. Marked navigate-candidate-workspace passing.

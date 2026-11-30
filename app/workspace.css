@@ -1,0 +1,136 @@
+.workspace-frame,
+.public-topbar {
+  --workspace-ink: #10283b;
+  --workspace-muted: #516777;
+  --workspace-accent: #086956;
+  --workspace-surface: #f4f7f8;
+  --workspace-line: #dce5e9;
+  --workspace-rail: #10283b;
+  --workspace-mint: #a5edcc;
+  font-family: var(--candidate-font, "Inter"), system-ui, sans-serif;
+}
+
+.workspace-frame {
+  --ink: var(--workspace-ink);
+  --muted: var(--workspace-muted);
+  --indigo: var(--workspace-accent);
+  --indigo-dark: #064c3f;
+  --line: var(--workspace-line);
+  --surface: var(--workspace-surface);
+  --surface-tint: #e2f3ec;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 100svh;
+  background: var(--workspace-surface);
+  color: var(--workspace-ink);
+}
+
+.workspace-nav {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-height: 100svh;
+  padding: 1.4rem 1rem 1rem;
+  background: var(--workspace-rail);
+  color: #fff;
+}
+
+.workspace-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  width: fit-content;
+  color: inherit;
+  text-decoration: none;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+
+.workspace-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 10px;
+  background: var(--workspace-mint);
+  color: var(--workspace-rail);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.workspace-links { display: grid; gap: .35rem; }
+
+.workspace-links a,
+.workspace-add-job,
+.workspace-signout button {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-height: 44px;
+  padding: .45rem .65rem;
+  border-radius: .6rem;
+  font-weight: 680;
+  font-size: .9rem;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.workspace-links a { color: #c3d4df; }
+.workspace-links a:hover,
+.workspace-links a[aria-current] { background: #203b4d; color: #fff; }
+.workspace-links a[aria-current] svg { color: var(--workspace-mint); }
+.workspace-add-job { background: var(--workspace-mint); color: var(--workspace-rail); }
+.workspace-add-job:hover { background: #c3f4dc; }
+.workspace-add-job span { font-size: 1.2rem; line-height: 1; }
+.workspace-signout { margin-top: auto; border-top: 1px solid #355064; padding-top: .55rem; }
+.workspace-signout button { width: 100%; justify-content: space-between; background: transparent; border: 0; color: #c3d4df; cursor: pointer; }
+.workspace-signout button:hover { background: #203b4d; color: #fff; }
+.workspace-nav :focus-visible { outline-color: var(--workspace-mint); }
+
+.workspace-content { min-width: 0; animation: workspace-enter 200ms ease-out both; }
+.workspace-content > main { scroll-margin-top: 1rem; }
+.workspace-content .form-page > * { animation: none; }
+@keyframes workspace-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.public-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .9rem max(1rem, calc((100% - 72rem) / 2));
+  border-bottom: 1px solid var(--workspace-line);
+  color: var(--workspace-ink);
+  background: #fff;
+}
+
+@media (max-width: 760px) {
+  .workspace-frame { display: block; }
+  .workspace-nav {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: .35rem .6rem;
+    min-height: 0;
+    padding: .45rem max(.65rem, env(safe-area-inset-right)) .4rem max(.65rem, env(safe-area-inset-left));
+  }
+  .workspace-nav .workspace-brand { min-width: 0; font-size: 1rem; }
+  .workspace-nav .workspace-brand-mark { width: 30px; height: 30px; flex: none; border-radius: .5rem; }
+  .workspace-links { grid-row: 2; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workspace-links a { justify-content: center; gap: .3rem; padding: .25rem; font-size: .8rem; }
+  .workspace-links svg { width: 16px; height: 16px; }
+  .workspace-add-job { padding-inline: .5rem; gap: .25rem; font-size: .8rem; }
+  .workspace-signout { margin: 0; border: 0; padding: 0; }
+  .workspace-signout button { padding-inline: .25rem; font-size: .8rem; }
+  .workspace-signout span { display: none; }
+  .workspace-content > main { scroll-margin-top: 6.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-content { animation: none; }
+  .workspace-nav a,
+  .workspace-nav button { transition: none; }
+}
