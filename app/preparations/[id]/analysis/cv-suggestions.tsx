@@ -1,25 +1,37 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { Requirement } from "../../../../lib/cv-fit";
 import type { CvEvidence } from "../../../../lib/cv-text";
 
-export function CvSuggestions({ items, evidence }: { items: Requirement[]; evidence: CvEvidence[] }) {
+export function CvSuggestions({ items, evidence, practiceHref, tailorHref }: {
+  items: Requirement[]; evidence: CvEvidence[]; practiceHref: string; tailorHref?: string;
+}) {
   const [selected, setSelected] = useState<Record<number, number>>({});
-  const gaps = items.filter((item) => !item.evidence || item.partial);
+  const [activeId, setActiveId] = useState<number>();
+  const gaps = items.filter((item) => !item.evidence || item.partial).sort((a, b) => Number(b.required) - Number(a.required));
+  const item = gaps.find(({ id }) => id === activeId) ?? gaps[0];
+  const line = item ? selected[item.id] ?? Number(item.evidence) : 0;
+  const source = evidence.find((entry) => entry.line === line);
   return (
-    <details className="card">
-      <summary>CV improvements</summary>
-      <div className="fields">
-        {!gaps.length && <p>All reviewed requirements have supporting evidence.</p>}
-        {gaps.map((item) => {
-          const line = selected[item.id] ?? Number(item.evidence);
-          const source = evidence.find((entry) => entry.line === line);
-          return (
-            <fieldset className="fields" key={item.id}>
-              <legend>{item.title}</legend>
+    <section className="card comparison-editor" aria-labelledby="cv-improvements-heading">
+      <header>
+        <h2 id="cv-improvements-heading" className="card-title">Improve your CV</h2>
+        {item && <p>Review one gap at a time. Choose a line from your CV to see where you could make relevant experience clearer.</p>}
+      </header>
+      {item ? (
+        <div className="fields">
+          {gaps.length > 1 && <label className="comparison-picker">Choose a CV gap ({gaps.length})
+            <select value={item.id} onChange={(event) => setActiveId(Number(event.target.value))}>
+              {gaps.map(({ id, title }, index) => <option value={id} key={id}>{index + 1}. {title}</option>)}
+            </select>
+          </label>}
+          <fieldset className="fields comparison-edit-fields">
+            <legend>{item.title}</legend>
+            <p className="list-row-meta">{item.required ? "Required" : "Preferred"} · {item.partial ? "Partial CV evidence" : "No CV evidence found"}</p>
               <label>
-                Related CV experience for {item.title}
+                Related experience from your CV
                 <select value={line || ""} onChange={(event) => {
                   const value = Number(event.target.value);
                   setSelected((previous) => ({ ...previous, [item.id]: value }));
@@ -34,14 +46,16 @@ export function CvSuggestions({ items, evidence }: { items: Requirement[]; evide
               </label>
               {source ? (
                 <>
-                  <p>Move this existing line earlier in {source.section} if it helps explain your fit for this requirement. Keep the original project or role context.</p>
-                  <p className="saved-description"><strong>{source.section} · Line {source.line}</strong><br />{source.excerpt}</p>
+                  <p className="saved-description"><strong>{source.section} · CV line {source.line}</strong><br />{source.excerpt}</p>
+                  <p>Move this line earlier in {source.section} if it supports the requirement. Keep it under the same role or project.</p>
                 </>
-              ) : <p>If you have an example that demonstrates this requirement, add the specific work you did and its outcome. If you are still learning it, leave the skill off the CV and use the gap to guide practice.</p>}
-            </fieldset>
-          );
-        })}
-      </div>
-    </details>
+              ) : <p>If you have done this work, add a specific example and its outcome to your CV. If you are still learning it, <a href="#preparation-plan-heading">find a practice task</a>.</p>}
+          </fieldset>
+          <p className="list-row-meta">This preview is for planning edits. Upload an updated CV to compare it again.</p>
+        </div>
+      ) : <p>Your CV has supporting evidence for every reviewed requirement. You can move on to skill practice.</p>}
+      {tailorHref && <Link className="button-secondary" href={tailorHref}>Tailor CV for this listing</Link>}
+      {!item && <Link className="button" href={practiceHref}>Go to skill practice</Link>}
+    </section>
   );
 }

@@ -44,7 +44,7 @@ export default async function TailoredCv({ params, searchParams }: {
             <section className="card preparation-draft-result" aria-labelledby="draft-edits">
               <h2 className="card-title" id="draft-edits">No relevant CV evidence yet</h2>
               <p>Review the CV comparison and cite relevant experience from your résumé. CareerPilot can use those lines to build your draft.</p>
-              <Link href={`${base}/analysis`}>Review CV evidence</Link>
+              <Link href={`${base}/analysis#match-summary`}>Review CV evidence</Link>
             </section>
           ) : current && draft ? (
             <section className="card preparation-draft-result" aria-labelledby="draft-edits">
@@ -67,7 +67,7 @@ export default async function TailoredCv({ params, searchParams }: {
           </section>}
         </div>
       ) : <p><Link href={`${base}/setup`}>Upload your CV</Link> to generate a draft.</p>}
-      <PreparationActions previous={{ href: `${base}/analysis`, label: "Back to CV comparison" }}
+      <PreparationActions previous={{ href: `${base}/analysis#match-summary`, label: "Back to CV comparison" }}
         next={hasComparison ? { href: `${base}/offer`, label: "Continue to skill practice" } : undefined} />
     </main>
   );

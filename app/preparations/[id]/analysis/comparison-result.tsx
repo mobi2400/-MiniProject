@@ -1,13 +1,12 @@
+import Link from "next/link";
 import type { Requirement } from "../../../../lib/cv-fit";
 import type { CvEvidence } from "../../../../lib/cv-text";
 import type { JobAnalysis } from "../../../../lib/job-analysis";
 import { copy } from "../../../../lib/copy";
-import { CvSuggestions } from "./cv-suggestions";
-import { PreparationPlan } from "./preparation-plan";
 
 export type Report = { items: Requirement[]; score: number | null; analysis?: JobAnalysis };
 
-export function ComparisonResult({ result, evidence }: { result: Report; evidence: CvEvidence[] }) {
+export function ComparisonResult({ result, evidence, practiceHref }: { result: Report; evidence: CvEvidence[]; practiceHref: string }) {
   const { items, score, analysis } = result;
   const byPriority = (a: Requirement, b: Requirement) => Number(b.required) - Number(a.required);
   const missing = items.filter((item) => !item.evidence).sort(byPriority);
@@ -38,54 +37,60 @@ export function ComparisonResult({ result, evidence }: { result: Report; evidenc
             <summary>How the score is calculated</summary>
             <p>{copy.fitScoreExplanation}</p>
           </details>
-          {missing.length + partial.length > 0 && <a href="#preparation-plan-heading">See what to work on ↓</a>}
+          {missing.length + partial.length > 0
+            ? <a href="#preparation-plan-heading">See what to work on <span aria-hidden="true">→</span></a>
+            : <Link href={practiceHref}>Continue to skill practice <span aria-hidden="true">→</span></Link>}
         </div>
       </div>
 
       <div className="comparison-requirements">
-        {groups.map(({ status, title, items, empty }) => (
-          <section className={`comparison-group comparison-group--${status}`} key={status} aria-labelledby={`comparison-${status}`}>
-            <h3 id={`comparison-${status}`}>{title} <span>({items.length})</span></h3>
-            {items.length === 0 ? <p>{empty}</p> : (
-              <ul>
-                {items.map((item) => {
-                  const source = sourceByLine.get(item.evidence);
-                  const detail = detailById.get(item.id);
-                  return (
-                    <li key={item.id}>
-                      <details>
-                        <summary>
-                          <span>{item.title}</span>
-                          <small>{item.required ? "Required" : "Preferred"}</small>
-                        </summary>
-                        {detail && <p><strong>{detail.category}</strong><br />{detail.explanation}</p>}
-                        {source ? <p><strong>{source.section} · Line {source.line}</strong><br />{source.excerpt}</p>
-                          : !detail && <p>No supporting experience selected from your CV.</p>}
-                      </details>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        ))}
+        {groups.map(({ status, title, items, empty }) => {
+          const rows = items.map((item) => {
+            const source = sourceByLine.get(item.evidence);
+            const detail = detailById.get(item.id);
+            return (
+              <li key={item.id}>
+                <details>
+                  <summary>
+                    <span>{item.title}</span>
+                    <small>{item.required ? "Required" : "Preferred"}</small>
+                  </summary>
+                  {detail && <p><strong>{detail.category}</strong><br />{detail.explanation}</p>}
+                  {source ? <p><strong>{source.section} · Line {source.line}</strong><br />{source.excerpt}</p>
+                    : !detail && <p>No supporting experience selected from your CV.</p>}
+                </details>
+              </li>
+            );
+          });
+          return (
+            <section className={`comparison-group comparison-group--${status}`} key={status} aria-labelledby={`comparison-${status}`}>
+              <h3 id={`comparison-${status}`}>{title} <span>({items.length})</span></h3>
+              {rows.length ? <ul>{rows.slice(0, 3)}</ul> : <p>{empty}</p>}
+              {rows.length > 3 && <details className="comparison-more">
+                <summary>Show {rows.length - 3} more</summary>
+                <ul>{rows.slice(3)}</ul>
+              </details>}
+            </section>
+          );
+        })}
       </div>
-
-      <PreparationPlan items={items} />
-      <CvSuggestions items={items} evidence={evidence} />
-      {analysis && <details className="card">
-        <summary>Employer responsibilities and suggested topics</summary>
-        {analysis.industry && <p><strong>Industry</strong> {analysis.industry}</p>}
-        {analysis.responsibilities.length > 0 && <>
-          <h3>Responsibilities from the posting</h3>
-          <ul>{analysis.responsibilities.map((item) => <li key={item}>{item}</li>)}</ul>
-        </>}
-        {analysis.inferred.length > 0 && <>
-          <h3>Optional preparation topics</h3>
-          <p>These suggestions are outside the CV score.</p>
-          <ul>{analysis.inferred.map(({ topic, source }) => <li key={topic}><strong>{topic}</strong><p>Suggested by this passage in the posting: “{source}”</p></li>)}</ul>
-        </>}
-      </details>}
     </section>
   );
+}
+
+export function PostingInsights({ analysis }: { analysis?: JobAnalysis }) {
+  if (!analysis || !(analysis.industry || analysis.responsibilities.length || analysis.inferred.length)) return null;
+  return <details className="card">
+    <summary>Employer responsibilities and suggested topics</summary>
+    {analysis.industry && <p><strong>Industry</strong> {analysis.industry}</p>}
+    {analysis.responsibilities.length > 0 && <>
+      <h3>Responsibilities from the posting</h3>
+      <ul>{analysis.responsibilities.map((item) => <li key={item}>{item}</li>)}</ul>
+    </>}
+    {analysis.inferred.length > 0 && <>
+      <h3>Optional preparation topics</h3>
+      <p>These suggestions are outside the CV score.</p>
+      <ul>{analysis.inferred.map(({ topic, source }) => <li key={topic}><strong>{topic}</strong><p>Suggested by this passage in the posting: “{source}”</p></li>)}</ul>
+    </>}
+  </details>;
 }

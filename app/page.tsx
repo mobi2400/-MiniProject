@@ -26,8 +26,8 @@ export default async function Home() {
       <header className="landing-nav landing-width">
         <Link href="/" className="landing-brand"><span aria-hidden="true">↗</span>CareerPilot</Link>
         <nav aria-label="Main navigation">
-          <a href="#how-it-works">How it works</a>
-          <a href="#faq">FAQ</a>
+          <Link href="#how-it-works" prefetch={false}>How it works</Link>
+          <Link href="#faq" prefetch={false}>FAQ</Link>
           {!signedIn && <Link href="/account">Sign in</Link>}
           <Link className="landing-button landing-button-dark" href={startUrl}>{startLabel} <span aria-hidden="true">↗</span></Link>
         </nav>
@@ -42,7 +42,7 @@ export default async function Home() {
               <p>Bring a job posting and your CV. Get a match backed by your experience and a practical plan for the skills you still need.</p>
               <div className="landing-actions">
                 <Link className="landing-button" href={startUrl}>{startLabel} <span aria-hidden="true">↗</span></Link>
-                <a href="#how-it-works">See how it works <span aria-hidden="true">↓</span></a>
+                <Link href="#how-it-works" prefetch={false}>See how it works <span aria-hidden="true">↓</span></Link>
               </div>
             </div>
 

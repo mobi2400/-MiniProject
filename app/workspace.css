@@ -102,12 +102,12 @@
 .workspace-signout button:hover { background: #203b4d; color: #fff; }
 .workspace-nav :focus-visible { outline-color: var(--workspace-mint); }
 
-html { scroll-behavior: auto; scrollbar-gutter: stable; }
+html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 .workspace-content { min-width: 0; }
 .workspace-content > main { scroll-margin-top: 1rem; }
 .workspace-content .form-page > * { animation: none; }
-.route-content > :is(main:not(.route-loading), .career-landing) { animation: route-enter 180ms ease-out; }
-@keyframes route-enter { from { opacity: .65; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+.route-content > :is(main:not(.route-loading), .career-landing) { animation: route-enter 260ms cubic-bezier(.2, .7, .3, 1); }
+@keyframes route-enter { from { opacity: .8; translate: 0 7px; } to { opacity: 1; translate: none; } }
 
 .route-loading { width: min(calc(100% - 2rem), 74rem); min-height: 16rem; margin-inline: auto; padding-block: clamp(1.5rem, 4vw, 3rem); }
 .workspace-content .route-loading { width: min(calc(100% - 3.5rem), 74rem); }
@@ -186,7 +186,28 @@ html { scroll-behavior: auto; scrollbar-gutter: stable; }
 .practice-row-actions { flex-shrink: 0; }
 .preparation-question fieldset { padding: .75rem; border-color: var(--line); border-radius: .6rem; }
 .preparation-question legend { font-weight: 800; }
-.comparison-output { display: grid; gap: 1rem; margin-block: 1rem; }
+.comparison-context { overflow-wrap: anywhere; font-size: .875rem; }
+.comparison-workspace, .comparison-output, .comparison-posting:not([hidden]) { display: grid; gap: .85rem; min-width: 0; }
+.comparison-workspace { margin-block: 1rem; }
+.comparison-workspace :is(.card, .role-progress) { min-width: 0; margin: 0; }
+.comparison-posting { overflow-wrap: anywhere; }
+.comparison-nav { display: flex; flex-wrap: wrap; gap: .4rem; padding: .35rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--panel); scroll-margin-top: 1rem; }
+.preparation-page .comparison-nav a { flex: 1 1 auto; align-content: center; min-height: 44px; padding: .35rem .65rem; border-radius: .5rem; color: var(--ink); text-decoration: none; text-align: center; font-size: .88rem; font-weight: 750; line-height: 1.25; }
+.comparison-nav a:hover { background: #edf3f5; }
+.comparison-nav a[aria-current] { background: #def1e8; color: #064c3f; box-shadow: inset 0 -2px var(--workspace-accent); }
+.comparison-editor { overflow-wrap: anywhere; }
+.comparison-editor header p { margin: .35rem 0 .8rem; color: var(--muted); }
+.comparison-picker, .comparison-edit-fields { max-width: 49rem; }
+.comparison-editor .comparison-edit-fields { min-width: 0; margin: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .65rem; }
+.comparison-edit-fields legend { padding-inline: .25rem; font-weight: 750; }
+.comparison-edit-fields p { margin: 0; }
+.comparison-edit-pair { display: grid; grid-template-columns: minmax(0, .5fr) minmax(0, 1.5fr); gap: .75rem; }
+.comparison-workspace :is(input, select) { max-width: 100%; }
+.comparison-edit-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.comparison-editor .button-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .5rem .75rem; font-weight: 750; text-decoration: none; }
+.comparison-edit-tool { border-top: 1px solid var(--line); padding-block: .65rem; }
+.comparison-edit-tool summary { cursor: pointer; font-weight: 700; }
+.comparison-draft-note { margin: 0; }
 .comparison-output .card { margin: 0; }
 .comparison-score { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2.5rem; padding: clamp(1.1rem, 3vw, 1.65rem); color: #e1eef3; background: radial-gradient(ellipse at top right, #236b66, transparent 65%), #10283b; border-radius: .85rem; }
 .comparison-score h2 { display: grid; gap: .2rem; color: #fff; margin: 0; font-size: 1rem; }
@@ -209,6 +230,8 @@ html { scroll-behavior: auto; scrollbar-gutter: stable; }
 .comparison-group h3 span { font-variant-numeric: tabular-nums; }
 .comparison-group ul, .comparison-plan { list-style: none; padding: 0; margin: 0; }
 .comparison-group li + li { border-top: 1px solid var(--line); }
+.comparison-group .comparison-more { border-top: 1px solid var(--line); }
+.comparison-group .comparison-more > summary { color: var(--indigo); font-weight: 750; }
 .comparison-group summary { cursor: pointer; padding-block: .55rem; font-size: .92rem; }
 .comparison-group summary small { display: block; margin-left: 1rem; color: var(--muted); }
 .comparison-group p { margin: .4rem 0 .65rem; color: var(--muted); font-size: .9rem; }
@@ -233,6 +256,7 @@ html { scroll-behavior: auto; scrollbar-gutter: stable; }
 }
 
 @media (max-width: 900px) {
+  html:has(.workspace-frame) { scroll-padding-top: 6.75rem; }
   .workspace-frame { display: block; }
   .workspace-nav {
     display: grid;
@@ -250,15 +274,20 @@ html { scroll-behavior: auto; scrollbar-gutter: stable; }
   .workspace-signout { margin: 0; border: 0; padding: 0; }
   .workspace-signout button { padding-inline: .25rem; font-size: .8rem; }
   .workspace-signout span { display: none; }
-  .workspace-content > main { scroll-margin-top: 6.75rem; }
+  .workspace-content > main { scroll-margin-top: 0; }
+  .comparison-nav { scroll-margin-top: .25rem; }
   .workspace-content :is(.preparation-page, .route-loading) { width: calc(100% - 1.75rem); }
-  .preparation-page :is(#job-details-heading, #cv-details-heading, #preparation-plan-heading) { scroll-margin-top: 7.25rem; }
+  .preparation-page :is(#job-details-heading, #cv-details-heading, #preparation-plan-heading) { scroll-margin-top: .5rem; }
 }
 
 @media (max-width: 640px) {
   .practice-row-actions { flex-shrink: 1; }
   .preparation-split { grid-template-columns: minmax(0, 1fr); }
   .tailored-grid { grid-template: "controls" auto "result" auto / minmax(0, 1fr); }
+  .comparison-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .preparation-page .comparison-nav a { padding-inline: .2rem; font-size: .83rem; }
+  .comparison-nav a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .comparison-edit-pair { grid-template-columns: minmax(0, 1fr); }
   .preparation-page .journey-step > :is(a, .journey-static) { justify-content: center; padding: .3rem; }
   .preparation-page .journey-step .step-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
@@ -270,8 +299,33 @@ html { scroll-behavior: auto; scrollbar-gutter: stable; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   .route-content > :is(main:not(.route-loading), .career-landing),
   .route-loading-indicator { animation: none; }
   .workspace-nav a,
   .workspace-nav button { transition: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .comparison-workspace > :is(.comparison-output, .comparison-resources, .comparison-editor, .comparison-posting:not([hidden])),
+  .comparison-workspace > div:not([hidden]) > .comparison-editor {
+    animation: panel-enter 180ms ease-out;
+  }
+
+  .preparation-page .comparison-nav a,
+  .preparation-page .journey-step > a {
+    transition: background-color 160ms ease-out, color 160ms ease-out, box-shadow 160ms ease-out;
+  }
+
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 80%) {
+    :is(.landing-steps > li, .landing-faq > *, .landing-cta, .candidate-dashboard .candidate-panel, .workspace-job-results > li):not(:focus-within) {
+      animation: scroll-enter auto ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+
+    @keyframes scroll-enter { from { opacity: .72; } to { opacity: 1; } }
+  }
+
+  @keyframes panel-enter { from { opacity: .85; translate: 0 4px; } to { opacity: 1; translate: none; } }
 }

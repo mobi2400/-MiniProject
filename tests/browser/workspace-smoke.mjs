@@ -11,12 +11,51 @@ assert.ok(["127.0.0.1", "localhost"].includes(origin.hostname) && origin.protoco
 const executablePath = process.env.CAREERPILOT_BROWSER;
 const browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: "chrome" }), headless: true });
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 720 }, reducedMotion: "no-preference" });
   const screenshots = process.env.CAREERPILOT_UI_SCREENSHOTS;
   if (screenshots) await mkdir(screenshots, { recursive: true });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(origin.href);
+  assert.equal(await page.locator("html").evaluate((element) => getComputedStyle(element).scrollBehavior), "smooth");
+  await page.evaluate(() => {
+    window.careerPilotScrollSamples = [];
+    window.addEventListener("scroll", () => window.careerPilotScrollSamples.push(window.scrollY), { passive: true });
+  });
+  await page.getByRole("link", { name: /See how it works/u }).click();
+  await page.waitForURL("**/#how-it-works");
+  await page.waitForFunction(() => {
+    const section = document.getElementById("how-it-works");
+    const margin = Number.parseFloat(getComputedStyle(section).scrollMarginTop);
+    const top = section.getBoundingClientRect().top + window.scrollY - margin;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    return Math.abs(window.scrollY - Math.min(top, max)) <= 2;
+  });
+  const scrollSamples = await page.evaluate(() => window.careerPilotScrollSamples);
+  assert.ok(new Set(scrollSamples).size > 2, "Section links should move through intermediate positions");
+
+  const supportsScrollMotion = await page.evaluate(() => CSS.supports("animation-timeline", "view()") && CSS.supports("animation-range", "entry 0% entry 80%"));
+  if (supportsScrollMotion) {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const faqContent = page.locator(".landing-faq > div").first();
+    assert.equal(await faqContent.evaluate((element) => getComputedStyle(element).animationName), "scroll-enter");
+    assert.ok(await faqContent.evaluate((element) => Number(getComputedStyle(element).opacity) < 1));
+    await faqContent.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".landing-faq > div")).opacity === "1");
+  }
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    window.careerPilotRouteEvents = [];
+    document.addEventListener("animationend", (event) => {
+      if (event.animationName === "route-enter") window.careerPilotRouteEvents.push(location.pathname);
+    });
+  });
+  await page.getByRole("link", { name: "Start preparing", exact: true }).first().click();
+  await page.waitForFunction(() => window.careerPilotRouteEvents.includes("/account"));
+  await page.goBack();
+  await page.getByRole("link", { name: /See how it works/u }).waitFor();
   await page.goto(new URL("/account?mode=register", origin).href);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByLabel("Email").fill(`workspace-${Date.now()}@example.test`);
   await page.getByLabel("Password", { exact: true }).fill("browser-test-only-password");
   await page.getByRole("button", { name: "Create account", exact: true }).click();
@@ -24,6 +63,12 @@ try {
   await page.getByLabel("Name", { exact: true }).fill("Demo Candidate");
   await page.getByRole("button", { name: "Save profile" }).click();
   await page.getByText("Profile saved.").waitFor();
+  await page.evaluate(() => {
+    window.careerPilotRouteEvents = [];
+    document.addEventListener("animationend", (event) => {
+      if (event.animationName === "route-enter") window.careerPilotRouteEvents.push(location.pathname);
+    });
+  });
 
   const nav = page.getByRole("navigation", { name: "Main", exact: true });
   const dashboard = nav.getByRole("link", { name: "Dashboard" });
@@ -57,6 +102,7 @@ try {
       assert.equal(await save.evaluate((el) => getComputedStyle(el).outlineWidth), "2px");
       if (screenshots) await page.screenshot({ path: resolve(screenshots, "jobs-desktop.png"), animations: "disabled" });
     }
+    await page.waitForFunction((pathname) => window.careerPilotRouteEvents.includes(pathname), path);
   }
   const add = page.getByRole("banner").getByRole("link", { name: "Add a job" });
   await add.click();
@@ -77,14 +123,20 @@ try {
   const requirement = page.getByRole("group", { name: "Requirement 1" });
   await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill(legacySchema ? "Explain the results" : "SQL joins");
   await requirement.getByLabel("Experience from your CV").selectOption("2");
-  await page.getByRole("button", { name: "Compare CV", exact: true }).click();
+  await page.getByRole("button", { name: "Save and recalculate", exact: true }).click();
+  await page.getByText(/CV match score: 100%/u).waitFor();
+  await page.getByRole("link", { name: "Practice resources", exact: true }).click();
+  const resources = page.getByRole("region", { name: "Your preparation plan" });
+  await resources.waitFor();
+  assert.equal(await resources.evaluate((element) => getComputedStyle(element).animationName), "panel-enter");
+  await page.getByRole("link", { name: "Match summary", exact: true }).click();
   await page.getByText(/CV match score: 100%/u).waitFor();
   if (legacySchema) {
     await page.reload();
     await page.getByRole("heading", { name: /CV match score: 100%/u }).waitFor();
-    await page.getByText("Review or adjust the comparison", { exact: true }).click();
+    await page.getByRole("link", { name: "Edit comparison", exact: true }).click();
     await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill("Explain reporting results");
-    await page.getByRole("button", { name: "Compare CV", exact: true }).click();
+    await page.getByRole("button", { name: "Save and recalculate", exact: true }).click();
     await page.getByText("Explain reporting results", { exact: true }).waitFor();
     await page.reload();
     await page.getByText("Explain reporting results", { exact: true }).waitFor();
@@ -118,7 +170,14 @@ try {
   }
 
   await page.setViewportSize({ width: 320, height: 740 });
+  await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+  await page.waitForFunction(() => window.scrollY > 100);
+  await nav.getByRole("link", { name: "Profile" }).click();
+  await page.waitForURL("**/profile");
+  await page.getByRole("heading", { name: /profile/iu }).waitFor();
+  await page.waitForFunction(() => window.scrollY <= 2);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await page.locator("html").evaluate((element) => getComputedStyle(element).scrollBehavior), "auto");
   await dashboard.click();
   await page.waitForURL("**/dashboard");
   assert.equal(await page.locator(".workspace-content > main:not(.route-loading)").evaluate((el) => getComputedStyle(el).animationName), "none");
@@ -130,10 +189,12 @@ try {
   await add.waitFor();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL(origin.href);
+  assert.equal(await page.locator(".landing-example").evaluate((element) => getComputedStyle(element).animationName), "none");
+  assert.equal(await page.locator(".landing-faq > div").first().evaluate((element) => getComputedStyle(element).animationName), "none");
   await page.goto(new URL("/dashboard", origin).href);
   await page.waitForURL("**/account");
   assert.deepEqual(errors, []);
-  console.log("PASS workspace navigation, empty dashboard, role-scoped comparison, keyboard selection, narrow viewport, reduced motion, and sign-out");
+  console.log("PASS smooth section scrolling, route and panel animations, stable navigation, narrow viewport, reduced motion, and sign-out");
 } finally {
   await browser.close();
 }

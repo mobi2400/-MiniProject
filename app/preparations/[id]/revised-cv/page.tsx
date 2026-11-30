@@ -22,8 +22,9 @@ export default async function RevisedCv({ params }: { params: Promise<{ id: stri
       <JourneyBar currentStep={stage.step} activeStep={5} preparationId={id} />
       
       {revision ? (
-        <>
-          <p style={{ marginBlock: "1rem" }}>{copy.revisedCvIntro}</p>
+        <section className="card comparison-editor" aria-labelledby="revised-highlights-heading">
+          <h2 className="card-title" id="revised-highlights-heading">{revision.edits.length ? "Choose CV highlights" : "Add evidence to create highlights"}</h2>
+          {revision.edits.length > 0 && <p>{copy.revisedCvIntro}</p>}
           <p><a href={`/preparations/${id}/cv-download?version=${revision.cv.version}`}>Download original CV</a></p>
           <form className="fields" action={`/preparations/${id}/cv-download`} method="get">
             <input type="hidden" name="version" value={revision.cv.version} />
@@ -35,18 +36,15 @@ export default async function RevisedCv({ params }: { params: Promise<{ id: stri
               </label>
             ))}
             {revision.edits.length ? <button className="button" style={{ marginTop: "1rem" }}>Download revised CV</button> :
-              <p>Link supporting CV lines in your <Link href={`/preparations/${id}/analysis`}>comparison</Link> to review highlights.</p>}
+              <p>Link supporting lines from your CV to the requirements you meet. <Link href={`/preparations/${id}/analysis#edit-comparison`}>Edit comparison</Link></p>}
           </form>
-        </>
+        </section>
       ) : (
-        <div style={{ marginBlock: "1.5rem", padding: "1rem", background: "#fdf8f8", border: "1px solid #eccbcb", borderRadius: "0.5rem" }}>
-          <p style={{ margin: 0, color: "#a32a2a" }}>
-            Complete the practice steps for this role to unlock your revised CV.
-          </p>
-          <p style={{ marginTop: "0.75rem" }}>
-            <Link className="button" href={`/preparations/${id}/offer`}>Go to skill practice</Link>
-          </p>
-        </div>
+        <section className="card comparison-editor" aria-labelledby="revised-locked-heading">
+          <h2 className="card-title" id="revised-locked-heading">Your revised CV is locked</h2>
+          <p>Complete the practice steps for this role to unlock your revised CV.</p>
+          <Link className="button" href={`/preparations/${id}/offer`}>Go to skill practice</Link>
+        </section>
       )}
 
       <PreparationActions previous={{ href: `/preparations/${id}/offer`, label: "Back to skill practice" }}

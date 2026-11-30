@@ -30,8 +30,8 @@
 .career-landing .landing-actions a:not(.landing-button) { color: #e4f4f2; font-weight: 700; font-size: .9rem; text-decoration: none; }
 .landing-hero :focus-visible { outline-color: var(--landing-mint); }
 
-.landing-example { min-width: 0; padding: clamp(1.1rem, 3vw, 1.9rem); border-radius: 1.15rem; background: #fbfdfc; color: var(--landing-navy); box-shadow: 0 22px 68px #071c2b85; animation: example-enter 430ms ease-out both; }
-@keyframes example-enter { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.landing-example { min-width: 0; padding: clamp(1.1rem, 3vw, 1.9rem); border-radius: 1.15rem; background: #fbfdfc; color: var(--landing-navy); box-shadow: 0 22px 68px #071c2b85; animation: example-enter 320ms cubic-bezier(.2, .7, .3, 1); }
+@keyframes example-enter { from { translate: 0 10px; opacity: .75; } to { translate: none; opacity: 1; } }
 .landing-example-title { display: flex; justify-content: space-between; align-items: center; gap: .65rem; }
 .landing-example-title p { margin: 0 0 .28rem; color: #166b57; font-size: .78rem; font-weight: 800; }
 .landing-example-title h2 { margin: 0; font-size: clamp(1rem, 2vw, 1.35rem); line-height: 1.2; letter-spacing: -.035em; }

@@ -55,6 +55,12 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await capture(page, "preparation-desktop");
 
+  await page.goto(setup.replace(/\/setup$/u, "/analysis"));
+  await page.getByRole("heading", { name: "Add your CV to see your match" }).waitFor();
+  await page.getByRole("link", { name: "Upload your CV", exact: true }).click();
+  await page.waitForURL("**/setup#cv-details-heading");
+  await page.goto(setup);
+
   await page.getByLabel("CV file").setInputFiles({ name: "reporting-cv.txt", mimeType: "text/plain", buffer: Buffer.from("Experience\nBuilt reports using SQL joins.\n") });
   await page.getByRole("button", { name: "Upload CV" }).click();
   await actions.getByRole("link", { name: "Compare CV with this job" }).click();
@@ -67,16 +73,22 @@ try {
   const requirement = page.getByRole("group", { name: "Requirement 1" });
   await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill("SQL joins");
   await requirement.getByLabel("Experience from your CV").selectOption("2");
-  await page.getByText("Add a requirement not listed", { exact: true }).click();
-  await page.getByRole("button", { name: /Add another requirement/u }).click();
-  await page.getByRole("group", { name: "Requirement 2" }).getByRole("textbox", { name: "Requirement", exact: true })
-    .fill("Write meeting summaries");
-  await page.getByRole("button", { name: "Compare CV", exact: true }).click();
+  await page.getByRole("button", { name: "Add a requirement" }).click();
+  await page.getByLabel(/^Choose a requirement/u).selectOption("1");
+  await page.getByRole("button", { name: "Save and recalculate" }).click();
+  await page.getByRole("alert").getByText(/Enter a title for this requirement/u).waitFor();
+  assert.equal(await page.getByRole("group", { name: /^Requirement \d+$/u }).count(), 1);
+  const newRequirement = page.getByRole("group", { name: "Requirement 2" }).getByRole("textbox", { name: "Requirement", exact: true });
+  await newRequirement.waitFor();
+  await page.waitForFunction(() => document.activeElement?.getAttribute("maxlength") === "300");
+  await newRequirement.fill("Write meeting summaries");
+  await page.getByRole("button", { name: "Save and recalculate", exact: true }).click();
   await page.getByRole("heading", { name: /CV match score: 50%/u }).waitFor();
   await actions.getByRole("link", { name: "View practice plan" }).waitFor();
   await capture(page, "match-desktop");
   await actions.getByRole("link", { name: "View practice plan" }).click();
   await page.waitForURL("**/offer");
+  await page.getByRole("heading", { name: "Built-in skill checks" }).waitFor();
   assert.match(await journey.locator('[aria-current="step"]').textContent(), /Skill practice/u);
   await page.getByRole("button", { name: "Start skill check", exact: true }).click();
   await page.waitForURL("**/diagnostic");
@@ -99,9 +111,11 @@ try {
   await page.waitForURL("**/offer");
   assert.equal(await actions.getByRole("link", { name: "Review revised CV" }).count(), 0);
   await page.getByRole("button", { name: "Mark as practiced: Write meeting summaries" }).click();
+  await page.getByRole("heading", { name: "Ready to review your revised CV" }).waitFor();
   await actions.getByRole("link", { name: "Review revised CV" }).click();
   await page.waitForURL("**/revised-cv");
   await page.getByRole("heading", { name: "Review your revised CV" }).waitFor();
+  await page.getByRole("heading", { name: "Choose CV highlights" }).waitFor();
   assert.match(await journey.locator('[aria-current="step"]').textContent(), /Revised CV/u);
   await capture(page, "revised-cv-mobile");
   const download = page.waitForEvent("download");

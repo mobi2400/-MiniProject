@@ -13,7 +13,7 @@ export function KeywordCoverage({ id, jobVersion, cvVersion, description, eviden
   return (
     <section aria-labelledby="keyword-heading" className="role-progress">
       <h2 id="keyword-heading">ATS keyword coverage</h2>
-      <p>This estimate measures overlap for recognized terms. Employers may evaluate applications using different criteria.</p>
+      <p>See which terms from the posting appear in your CV. This keyword check is separate from your CV match score.</p>
       {estimate === null ? <p>No supported keywords were detected in this posting.</p> : (
         <>
           <p><strong>Keyword coverage estimate: {estimate}%</strong> · {covered} of {keywords.length} detected terms</p>

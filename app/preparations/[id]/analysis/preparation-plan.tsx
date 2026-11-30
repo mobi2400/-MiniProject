@@ -1,36 +1,46 @@
 import { buildPreparationPlan } from "../../../../lib/preparation-plan";
 import type { Requirement } from "../../../../lib/cv-fit";
+import Link from "next/link";
 
-export function PreparationPlan({ items }: { items: Requirement[] }) {
+export function PreparationPlan({ items, practiceHref }: { items: Requirement[]; practiceHref: string }) {
   const { actions, projects, hypotheticalScore, simulatedTopics } = buildPreparationPlan(items);
-  return (
-    <section className="card stack" aria-labelledby="preparation-plan-heading">
-      <h2 className="card-title" id="preparation-plan-heading">Your preparation plan</h2>
-      {actions.length === 0 ? <p>Your CV shows evidence for every reviewed requirement.</p> : (
-        <ol className="comparison-plan">
-          {actions.map(({ item, qualification, resource }) => (
-            <li key={item.id}>
-              <h3>{item.title}</h3>
-              <p className="comparison-plan-meta">{item.required ? "Required" : "Preferred"} · {item.partial ? "Partial CV evidence" : "No CV evidence found"}</p>
-              {qualification ? (
-                <p>Check whether you meet this qualification or whether the employer accepts an equivalent. If you already meet it, add the relevant verifiable detail to your CV.</p>
-              ) : (
-                <>
-                  {resource ? (
-                    <>
-                      <p><a href={resource.url} target="_blank" rel="noopener noreferrer">{resource.label}</a></p>
-                      <details>
-                        <summary>Practice {resource.topic}</summary>
-                        <p>{resource.task}</p>
-                      </details>
-                    </>
-                  ) : <p>Choose a task you can complete and explain. No curated resource is available for this topic.</p>}
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
+  const cards = actions.map(({ item, qualification, resource }) => (
+    <li key={item.id}>
+      <h3>{item.title}</h3>
+      <p className="comparison-plan-meta">{item.required ? "Required" : "Preferred"} · {item.partial ? "Partial CV evidence" : "No CV evidence found"}</p>
+      {qualification ? (
+        <p>Check whether you meet this qualification or whether the employer accepts an equivalent. If you already meet it, add the relevant verifiable detail to your CV.</p>
+      ) : (
+        <>
+          {resource ? (
+            <>
+              <p><a href={resource.url} target="_blank" rel="noopener noreferrer">{resource.label}</a></p>
+              <details>
+                <summary>Practice {resource.topic}</summary>
+                <p>{resource.task}</p>
+              </details>
+            </>
+          ) : <p>Choose a task you can complete and explain. No curated resource is available for this topic.</p>}
+        </>
       )}
+    </li>
+  ));
+  return (
+    <section className="card stack comparison-resources" aria-labelledby="preparation-plan-heading">
+      <h2 className="card-title" id="preparation-plan-heading">Your preparation plan</h2>
+      {actions.length === 0 ? <p>Your CV shows evidence for every reviewed requirement. Go to Skill practice to see which requirements you can review or mark complete.</p> : (
+        <>
+          <p>Start with the first gap. Open a resource or try the practice task for that requirement.</p>
+          <ol className="comparison-plan">
+            {cards.slice(0, 3)}
+          </ol>
+          {cards.length > 3 && <details>
+            <summary>Show {cards.length - 3} more preparation tasks</summary>
+            <ol className="comparison-plan">{cards.slice(3)}</ol>
+          </details>}
+        </>
+      )}
+      <div><Link className="button-secondary" href={practiceHref}>Go to skill practice</Link></div>
       {actions.some(({ qualification }) => !qualification) && <p>If you already have relevant experience, add an example that explains your contribution and its outcome.</p>}
       {projects.length > 0 && (
         <>

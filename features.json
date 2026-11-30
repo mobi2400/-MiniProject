@@ -1,5 +1,27 @@
 [
   {
+    "id": "smooth-site-motion",
+    "description": "Section links scroll smoothly and pages and comparison views transition without moving the navigation layout.",
+    "steps": [
+      "Open the public home page and follow See how it works. Verify the browser scrolls through intermediate positions and lands on the section. In a supporting browser, verify lower content fades in as it enters view.",
+      "Navigate through public sign-up and Dashboard, Find jobs, and Profile. Verify the new page animates briefly while the workspace navigation stays in place. Simulate a delayed Find jobs request and verify existing loading feedback remains visible.",
+      "Open a saved CV match and switch to Practice resources and back. Verify the panel animates in and the report stays available. At 320 px, navigate from a scrolled page and verify the new route starts at the top.",
+      "Enable reduced motion and repeat navigation. Verify the site disables smooth scrolling and entry animations and the keyboard navigation remains usable."
+    ],
+    "passes": true
+  },
+  {
+    "id": "focus-preparation-review",
+    "description": "Candidates can understand the CV match and open the next preparation task without passing through unrelated content.",
+    "steps": [
+      "Open a saved comparison at desktop and 320-pixel widths. Verify the summary shows the existing score and requirement counts and the controls for resources, CV improvements, editing, and keywords are visible before the report body.",
+      "Follow the preparation link, open a resource task, and reload. Verify the resources view remains active. Open CV improvements, pick a gap and CV line, switch views, and return to verify the selected evidence is still visible.",
+      "Edit a single requirement in a multi-item comparison, visit the summary, and verify it still shows the saved score with an unsaved-changes notice. Return to the editor and discard the draft. Add a blank requirement, select a different one, and attempt to save. Verify the blank requirement receives focus, then finish and save the comparison.",
+      "Open Skill practice before and after completion, and open Revised CV while locked and after unlocking. Verify each screen explains its status and offers a usable next action."
+    ],
+    "passes": true
+  },
+  {
     "id": "scan-cv-match-report",
     "description": "Candidates can scan their CV match score, evidence gaps, and preparation resources on desktop and mobile.",
     "steps": [
