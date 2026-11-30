@@ -14,7 +14,7 @@ type PreparationRow = {
   comparison: {
     items_json: string;
     analysis_json: string | null;
-    practiced_requirement_ids: number[];
+    practiced_requirement_ids: number[] | null;
     score: number;
   } | null;
   stale: boolean;
@@ -25,6 +25,7 @@ type PreparationRow = {
 };
 
 export async function readPreparationView(account: string, id: string) {
+  // Read the optional practice column by key during migration rollouts.
   const row = await one<PreparationRow>(`
     SELECT row_to_json(job) AS job, row_to_json(cv) AS cv, row_to_json(listing) AS listing,
       row_to_json(comparison) AS comparison,
@@ -46,8 +47,9 @@ export async function readPreparationView(account: string, id: string) {
       FROM cv_versions WHERE preparation_id = p.id ORDER BY version DESC LIMIT 1
     ) cv ON true
     LEFT JOIN LATERAL (
-      SELECT items_json, analysis_json, practiced_requirement_ids, score FROM cv_comparisons
-      WHERE preparation_id = p.id AND cv_version = cv.version AND job_version = job.version
+      SELECT c.items_json, c.analysis_json, c.score, to_jsonb(c)->'practiced_requirement_ids' AS practiced_requirement_ids
+      FROM cv_comparisons c
+      WHERE c.preparation_id = p.id AND c.cv_version = cv.version AND c.job_version = job.version
     ) comparison ON true
     LEFT JOIN LATERAL (
       SELECT s.url, s.company, s.location, s.source_id, s.listing_id, s.imported_by_url, c.status
@@ -73,7 +75,8 @@ export async function readPreparationView(account: string, id: string) {
     items: JSON.parse(row.comparison.items_json) as Requirement[],
     score: row.comparison.score,
     analysis: row.comparison.analysis_json ? JSON.parse(row.comparison.analysis_json) as JobAnalysis : undefined,
-    practiced: row.comparison.practiced_requirement_ids,
+    practiced: row.comparison.practiced_requirement_ids ?? [],
+    practiceAvailable: row.comparison.practiced_requirement_ids !== null,
   };
   const required = comparison?.items.filter((item) => item.required) ?? null;
   const stage = resolveJourneyStage(id, {

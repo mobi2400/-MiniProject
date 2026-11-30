@@ -63,6 +63,7 @@ try {
   await page.waitForURL("**/preparations/new");
   assert.equal(await add.getAttribute("aria-current"), "page");
   await page.getByRole("textbox", { name: /^Role title/u }).fill("Junior Data Analyst");
+  const legacySchema = process.env.CAREERPILOT_E2E_BEFORE_PRACTICE === "1";
   await page.getByRole("textbox", { name: /^Job description/u }).fill("Requirements\nBuild reports with SQL joins and explain the results.");
   await page.getByRole("button", { name: "Save job and continue" }).click();
   await page.waitForURL("**/setup");
@@ -74,10 +75,24 @@ try {
   await page.getByRole("link", { name: "Compare CV with this job" }).click();
   await page.waitForURL("**/analysis");
   const requirement = page.getByRole("group", { name: "Requirement 1" });
-  await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill("SQL joins");
+  await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill(legacySchema ? "Explain the results" : "SQL joins");
   await requirement.getByLabel("Experience from your CV").selectOption("2");
   await page.getByRole("button", { name: "Compare CV", exact: true }).click();
   await page.getByText(/matches this job: 100%/u).waitFor();
+  if (legacySchema) {
+    await page.reload();
+    await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
+    await page.getByText("Review or adjust the comparison", { exact: true }).click();
+    await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill("Explain reporting results");
+    await page.getByRole("button", { name: "Compare CV", exact: true }).click();
+    await page.getByText("Explain reporting results", { exact: true }).waitFor();
+    await page.reload();
+    await page.getByText("Explain reporting results", { exact: true }).waitFor();
+    await page.getByRole("link", { name: "View practice plan" }).click();
+    await page.getByText(/Saving self-guided practice is temporarily unavailable/u).waitFor();
+    assert.equal(await page.getByRole("button", { name: /^Mark as practiced/u }).count(), 0);
+    console.log("PASS CV match loads and saves while the practice migration is pending");
+  }
   await add.click();
   await page.waitForURL("**/preparations/new");
   await page.getByRole("textbox", { name: /^Role title/u }).fill("Software Engineer Intern");

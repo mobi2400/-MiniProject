@@ -94,21 +94,34 @@ async function persistComparison(
     required,
     match: evidence ? partial ? "partial" : "demonstrated" : "missing",
   })));
-  const saved = await run(
+  const update = "DO UPDATE SET items_json = excluded.items_json, score = excluded.score, analysis_json = excluded.analysis_json";
+  const write = (conflict: string) => run(
     `
     INSERT INTO cv_comparisons (preparation_id, cv_version, job_version, items_json, score, analysis_json)
-    SELECT p.id, $1, $2, $3, $4, $8 FROM preparations p
+    SELECT p.id, $1, $2, $3, $4, $7 FROM preparations p
     WHERE p.id = $5 AND p.account_id = $6
       AND $1 = (SELECT MAX(version) FROM cv_versions WHERE preparation_id = p.id)
       AND $2 = (SELECT MAX(version) FROM target_job_versions WHERE preparation_id = p.id)
     ON CONFLICT (preparation_id, cv_version, job_version)
-    DO UPDATE SET items_json = excluded.items_json, score = excluded.score, analysis_json = excluded.analysis_json,
-      practiced_requirement_ids = CASE WHEN cv_comparisons.items_json::jsonb = excluded.items_json::jsonb
-        THEN cv_comparisons.practiced_requirement_ids ELSE '{}' END
-    WHERE $7
+    ${conflict}
     `,
-    [cvVersion, jobVersion, JSON.stringify(items), score, id, account, overwrite, analysis ? JSON.stringify(analysis) : null],
+    [cvVersion, jobVersion, JSON.stringify(items), score, id, account, analysis ? JSON.stringify(analysis) : null],
   );
+  let saved;
+  if (overwrite) {
+    try {
+      saved = await write(`${update},
+        practiced_requirement_ids = CASE WHEN cv_comparisons.items_json::jsonb = excluded.items_json::jsonb
+          THEN cv_comparisons.practiced_requirement_ids ELSE '{}' END`);
+    } catch (error) {
+      // The older schema has no practice marks to invalidate.
+      if (!(error instanceof Error) || !("code" in error) || error.code !== "42703" ||
+        !error.message.includes("practiced_requirement_ids")) throw error;
+      saved = await write(update);
+    }
+  } else {
+    saved = await write("DO NOTHING");
+  }
   if (!saved) {
     if (!overwrite && (await readCv(account, id))?.version === cvVersion &&
       (await readTargetJob(account, id))?.version === jobVersion) return {};

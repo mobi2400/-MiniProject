@@ -22,6 +22,7 @@ export default async function Offer({ params, searchParams }: {
   const { job, cv, comparison, stage, attempts, diagnosticExists, diagnosticSubmitted } = view;
   const required = view.required ?? [];
   const practiced = comparison?.practiced ?? [];
+  const practiceAvailable = Boolean(comparison?.practiceAvailable);
   const revision = comparison ? practiceComparisonRevision(comparison.itemsJson) : "";
   const { hasChecks, remaining, ready } = practiceProgress(required, practiced, attempts);
   const hasSelfGuided = required.some(({ title }) => !hasCoverage(title));
@@ -46,8 +47,10 @@ export default async function Offer({ params, searchParams }: {
           <section className="card" aria-labelledby="skills-heading">
             <h2 id="skills-heading" className="card-title">Skills this job asks for</h2>
             {hasSelfGuided && <>
-              <p>Review or practice the requirements that have no built-in check, then mark each one as practiced. Your revised CV uses evidence from your résumé.</p>
-              <p className="list-row-meta" role="status">{remaining === 0 ? "Self-guided practice complete." : `${remaining} self-guided ${remaining === 1 ? "requirement" : "requirements"} left.`}</p>
+              {practiceAvailable ? <>
+                <p>Review or practice the requirements that have no built-in check, then mark each one as practiced. Your revised CV uses evidence from your résumé.</p>
+                <p className="list-row-meta" role="status">{remaining === 0 ? "Self-guided practice complete." : `${remaining} self-guided ${remaining === 1 ? "requirement" : "requirements"} left.`}</p>
+              </> : <p role="status">Saving self-guided practice is temporarily unavailable. You can still review your preparation resources.</p>}
             </>}
             <ul className="list">
               {required.map((item) => {
@@ -61,7 +64,7 @@ export default async function Offer({ params, searchParams }: {
                     </div>
                     {covered ? (
                       <span className="badge badge-ok">Practice available</span>
-                    ) : cv && (
+                    ) : cv && practiceAvailable && (
                       <form className="cluster practice-row-actions" action={recordPractice.bind(null, id, cv.version, job.version, revision, item.id, !marked)}>
                         {marked && <span className="badge badge-ok">Self-reported practice</span>}
                         <PracticeButton practiced={marked} title={item.title} />

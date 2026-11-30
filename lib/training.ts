@@ -53,8 +53,9 @@ export function practiceComparisonRevision(itemsJson: string) {
 }
 
 export async function readPracticeComparison(account: string, id: string, cvVersion: number, jobVersion: number) {
-  return one<{ items_json: string; practiced_requirement_ids: number[] }>(`
-    SELECT c.items_json, c.practiced_requirement_ids FROM cv_comparisons c JOIN preparations p ON p.id = c.preparation_id
+  return one<{ items_json: string; practiced_requirement_ids: number[] | null }>(`
+    SELECT c.items_json, to_jsonb(c)->'practiced_requirement_ids' AS practiced_requirement_ids
+    FROM cv_comparisons c JOIN preparations p ON p.id = c.preparation_id
     WHERE p.account_id = $1 AND p.id = $2 AND c.cv_version = $3 AND c.job_version = $4
   `, [account, id, cvVersion, jobVersion]);
 }

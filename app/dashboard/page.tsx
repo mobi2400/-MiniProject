@@ -45,7 +45,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     [accountId],
   ), many<DashboardPreparation>(
     `
-    SELECT p.id, j.title, s.company, cv.version AS cv_version, c.items_json, c.score, c.practiced_requirement_ids,
+    SELECT p.id, j.title, s.company, cv.version AS cv_version, c.items_json, c.score,
+      to_jsonb(c)->'practiced_requirement_ids' AS practiced_requirement_ids,
       d.submitted_at AS diagnostic_submitted_at, d.score AS diagnostic_score,
       COALESCE(a.attempts, '[]'::json) AS attempts
     FROM preparations p

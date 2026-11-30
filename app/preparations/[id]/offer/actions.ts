@@ -13,6 +13,7 @@ export async function recordPractice(id: string, cvVersion: number, jobVersion: 
   const offer = `/preparations/${id}/offer`;
   const comparison = await readPracticeComparison(account, id, cvVersion, jobVersion);
   if (!comparison || practiceComparisonRevision(comparison.items_json) !== revision) redirect(`${offer}?practice=changed`);
+  if (comparison.practiced_requirement_ids === null) redirect(offer);
   const item = (JSON.parse(comparison.items_json) as Requirement[]).find((entry) => entry.id === itemId);
   if (!item?.required || hasCoverage(item.title)) redirect(`${offer}?practice=changed`);
 

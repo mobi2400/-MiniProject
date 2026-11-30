@@ -5,7 +5,8 @@
     "steps": [
       "Open a saved role's setup, CV match, skill practice, and revised CV pages on a compiled build. Verify the layout and page share the same preparation query.",
       "Replace the CV or change practice progress and revisit the affected pages. Verify the views use the latest saved state.",
-      "Open the same private preparation while signed in as another user and verify access is denied. Repeat a cached job search and verify the caller's own quota is shown."
+      "Open the same private preparation while signed in as another user and verify access is denied. Repeat a cached job search and verify the caller's own quota is shown.",
+      "Before applying the practice progress migration, open and update a saved CV match. Verify the match works and skill practice explains that saving marks is temporarily unavailable."
     ],
     "passes": true
   },
