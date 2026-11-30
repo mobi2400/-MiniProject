@@ -1,5 +1,15 @@
 [
   {
+    "id": "candidate-dashboard-layout",
+    "description": "Candidates can identify the next action for their selected role and view relevant progress in the dashboard.",
+    "steps": [
+      "Open the dashboard with a saved profile and no jobs. Verify the empty state explains the first action.",
+      "Save two roles and compare a CV for only one. Select each role and verify its match score and relevant next action stay scoped to that role.",
+      "At a narrow width, select the compared role with the keyboard and verify the score and job links are usable without horizontal scrolling."
+    ],
+    "passes": true
+  },
+  {
     "id": "navigate-candidate-workspace",
     "description": "Candidates can navigate the signed-in workspace on desktop and mobile.",
     "steps": [

@@ -443,3 +443,8 @@ commands or commit references when they help someone reproduce the result.
 - Researched the shadcn/ui example and open-source repository, Primer React layout, and Teal job-stage guidance. The workspace prioritizes next actions for students, new graduates, and early-career applicants managing a few target roles.
 - Added the navy and mint workspace navigation with a persistent desktop rail, a compact two-row mobile header, and the locally hosted Manrope font. The route entry animation respects reduced motion.
 - Verified the homepage and sign-in baseline, then exercised signed-in navigation, active destinations, job creation, 320 px width, reduced motion, and sign-out in Chrome backed by a disposable PostgreSQL database. Marked navigate-candidate-workspace passing.
+
+2026-11-30 | Role-focused dashboard layout
+- Grouped the selected role’s next action, saved jobs, CV match, skill coverage, and check history into a responsive layout. Replaced the across-job average match with account counts, and kept each CV match in its own role.
+- Inspected desktop and mobile screenshots and corrected the title contrast in the resume card. Chrome verified the empty dashboard, two saved jobs at different stages, role-scoped scores, a keyboard role switch at 320 px, and recovery through the workspace navigation. Lint and TypeScript passed.
+- Marked candidate-dashboard-layout passing. The earlier dashboard acceptance item still includes an interrupted export recovery scenario outside this verification.

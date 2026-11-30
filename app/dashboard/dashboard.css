@@ -1,0 +1,90 @@
+.candidate-dashboard {
+  width: min(calc(100% - 3.5rem), 83rem);
+  margin: 0 auto;
+  padding-block: clamp(1.5rem, 3.5vw, 3rem) 3rem;
+  display: grid;
+  gap: 1.35rem;
+}
+
+.candidate-dashboard-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
+.candidate-dashboard-heading h1 { margin: 0; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.08; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.candidate-dashboard-heading p { margin: .55rem 0 0; color: var(--muted); }
+.candidate-dashboard-heading .button { flex: none; }
+.candidate-dashboard .button { background: var(--workspace-accent); box-shadow: none; gap: .6rem; }
+.candidate-dashboard .button:hover { background: var(--indigo-dark); }
+
+.candidate-dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.candidate-dashboard-stats .stat { display: flex; flex-direction: column-reverse; justify-content: end; gap: .25rem; min-width: 0; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .8rem; background: #fff; }
+.candidate-dashboard-stats .stat p { margin: 0; }
+.candidate-dashboard-stats .stat-label { color: var(--muted); font-size: .8rem; text-transform: none; letter-spacing: 0; }
+.candidate-dashboard-stats .stat-value { font-size: 1.65rem; font-weight: 800; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.candidate-dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.candidate-dashboard-column { display: grid; gap: 1rem; min-width: 0; }
+
+.candidate-resume {
+  padding: clamp(1.2rem, 3.5vw, 2rem);
+  overflow-wrap: anywhere;
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at top right, #236b66, transparent 56%), #10283b;
+  color: #fff;
+}
+.candidate-resume p { margin: .55rem 0; color: #d1e0e7; }
+.candidate-resume .candidate-resume-label { margin-top: 0; color: #a5edcc; font-size: .8rem; font-weight: 800; letter-spacing: .025em; }
+.candidate-resume h2 { margin: .3rem 0 0; max-width: 26ch; color: #fff; font-size: clamp(1.45rem, 3vw, 2.1rem); letter-spacing: -.035em; line-height: 1.15; }
+.candidate-resume .candidate-resume-company { color: #b9ddd5; font-size: .87rem; }
+.candidate-dashboard .candidate-resume-action {
+  display: inline-flex; align-items: center; gap: .65rem; min-height: 44px; margin-top: .65rem;
+  padding: .5rem .8rem; border-radius: .55rem; color: #10283b; background: #a5edcc;
+  font-weight: 800; font-size: .87rem; text-decoration: none; transition: background-color 150ms ease;
+}
+.candidate-dashboard .candidate-resume-action:hover { background: #c3f4dc; color: #10283b; }
+
+.candidate-panel { min-width: 0; border: 1px solid var(--line); border-radius: .8rem; background: #fff; }
+.candidate-panel-heading { padding: .85rem 1rem; display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; border-bottom: 1px solid var(--line); }
+.candidate-panel-heading h2 { margin: 0; font-size: 1rem; letter-spacing: -.018em; }
+.candidate-panel-heading a { flex: none; font-weight: 700; font-size: .85rem; }
+.candidate-job-list, .candidate-detail-list { padding: 0; margin: 0; list-style: none; }
+.candidate-job-list > li + li, .candidate-detail-list > li + li { border-top: 1px solid var(--line); }
+.candidate-dashboard .candidate-job-row {
+  display: grid; align-items: center; gap: .55rem; grid-template-columns: minmax(0, 1fr) 7.1rem 5.25rem auto;
+  padding: .75rem 1rem; min-height: 54px; text-decoration: none; color: var(--ink);
+  transition: background-color 150ms ease;
+}
+.candidate-dashboard .candidate-job-row:hover, .candidate-dashboard .candidate-job-row[aria-current] { background: #eaf6f1; }
+.candidate-dashboard .candidate-job-row[aria-current] { box-shadow: inset 3px 0 var(--workspace-accent); }
+.candidate-job-row strong, .candidate-job-row small { display: block; overflow-wrap: anywhere; }
+.candidate-job-row strong { font-size: .9rem; }
+.candidate-job-row small, .candidate-job-status, .candidate-job-score { font-size: .75rem; color: var(--muted); }
+.candidate-job-score { font-weight: 700; }
+.candidate-role-name { margin: .7rem 1rem; font-weight: 750; overflow-wrap: anywhere; }
+.candidate-role-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: .65rem 1rem; }
+.candidate-role-stats div { border: 1px solid var(--line); background: #f6f9fa; border-radius: .55rem; padding: .45rem .55rem; }
+.candidate-role-stats dt { font-size: .74rem; color: var(--muted); }
+.candidate-role-stats dd { margin: 0; font-size: 1rem; font-weight: 800; }
+.candidate-role-links { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin: .75rem 1rem 1rem; font-size: .8rem; font-weight: 700; }
+.candidate-detail-list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .65rem 1rem; font-size: .85rem; overflow-wrap: anywhere; }
+.candidate-detail-list .badge { flex: none; }
+.candidate-panel-empty { margin: .85rem 1rem; color: var(--muted); font-size: .85rem; }
+
+.candidate-start { display: grid; grid-template-columns: 1.5fr 1fr; align-items: center; gap: clamp(1rem, 5vw, 4rem); padding: clamp(1.25rem, 5vw, 3rem); border: 1px solid var(--line); border-radius: 1rem; background: #fff; }
+.candidate-start h2 { margin: 0; font-size: clamp(1.45rem, 3vw, 2.2rem); line-height: 1.15; letter-spacing: -.045em; }
+.candidate-start p { max-width: 50ch; margin: .55rem 0 1rem; color: var(--muted); }
+.candidate-start-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; }
+.candidate-start-steps { margin: 0; padding: .8rem 1rem .8rem 2.3rem; border-radius: .75rem; background: #eaf6f1; font-weight: 750; }
+.candidate-start-steps li { padding: .3rem; }
+.candidate-start-steps li::marker { color: var(--workspace-accent); }
+
+@media (max-width: 1120px) { .candidate-dashboard { width: calc(100% - 2rem); } .candidate-dashboard-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 570px) {
+  .candidate-dashboard { gap: .85rem; }
+  .candidate-dashboard-heading { align-items: start; flex-direction: column; gap: .65rem; }
+  .candidate-dashboard-heading > .button { display: none; }
+  .candidate-dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .candidate-start { grid-template-columns: 1fr; }
+  .candidate-dashboard .candidate-job-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: .35rem; }
+  .candidate-job-status { grid-row: 2; }
+  .candidate-job-row > :last-child { grid-column: 3; grid-row: 1 / 3; }
+}
+
+@media (prefers-reduced-motion: reduce) { .candidate-dashboard .candidate-job-row, .candidate-dashboard .candidate-resume-action { transition: none; } }

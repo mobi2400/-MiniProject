@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -27,6 +28,7 @@ try {
     await link.click();
     await page.waitForURL(new URL(path, origin).href);
     assert.equal(await link.getAttribute("aria-current"), "page");
+    if (path === "/dashboard") await page.getByRole("link", { name: "Add your first job" }).waitFor();
   }
   const add = page.getByRole("banner").getByRole("link", { name: "Add a job" });
   await add.click();
@@ -38,6 +40,41 @@ try {
   await page.waitForURL("**/setup");
   assert.equal(await dashboard.getAttribute("aria-current"), "location");
   assert.equal(await page.locator(".workspace-content").evaluate((el) => getComputedStyle(el).animationName), "workspace-enter");
+  const firstSetup = page.url();
+  await page.getByLabel("CV file").setInputFiles({ name: "demo.txt", mimeType: "text/plain", buffer: Buffer.from("Experience\nBuilt reports with SQL joins.\n") });
+  await page.getByRole("button", { name: "Upload CV" }).click();
+  await page.getByRole("link", { name: "Compare CV with this job" }).click();
+  await page.waitForURL("**/analysis");
+  const requirement = page.getByRole("group", { name: "Requirement 1" });
+  await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill("SQL joins");
+  await requirement.getByLabel("Experience from your CV").selectOption("2");
+  await page.getByRole("button", { name: "Compare CV", exact: true }).click();
+  await page.getByText(/matches this job: 100%/u).waitFor();
+  await add.click();
+  await page.waitForURL("**/preparations/new");
+  await page.getByRole("textbox", { name: /^Role title/u }).fill("Software Engineer Intern");
+  await page.getByRole("textbox", { name: /^Job description/u }).fill("Requirements\nDocument and test new features.");
+  await page.getByRole("button", { name: "Save job and continue" }).click();
+  await page.waitForURL("**/setup");
+  await dashboard.click();
+  await page.waitForURL("**/dashboard");
+  const roleProgress = page.getByRole("region", { name: "Role progress" });
+  const savedJobs = page.getByRole("region", { name: "Saved jobs", exact: true });
+  await roleProgress.getByText("Software Engineer Intern", { exact: true }).waitFor();
+  await roleProgress.getByText("Pending", { exact: true }).waitFor();
+  await savedJobs.getByRole("link", { name: /Junior Data Analyst/u }).click();
+  await page.waitForURL("**/dashboard?role=*");
+  await roleProgress.getByText("100%", { exact: true }).waitFor();
+  assert.equal(await roleProgress.getByRole("link", { name: "Job and CV" }).getAttribute("href"), new URL(firstSetup).pathname);
+  assert.equal(await page.locator(".candidate-resume h2").evaluate((el) => getComputedStyle(el).color), "rgb(255, 255, 255)");
+
+  const screenshots = process.env.CAREERPILOT_UI_SCREENSHOTS;
+  if (screenshots) {
+    await mkdir(screenshots, { recursive: true });
+    await page.screenshot({ path: resolve(screenshots, "dashboard-desktop.png"), animations: "disabled", fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: resolve(screenshots, "dashboard-mobile.png"), animations: "disabled", fullPage: true });
+  }
 
   await page.setViewportSize({ width: 320, height: 740 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -45,12 +82,16 @@ try {
   await page.waitForURL("**/dashboard");
   assert.equal(await page.locator(".workspace-content").evaluate((el) => getComputedStyle(el).animationName), "none");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await savedJobs.getByRole("link", { name: /Junior Data Analyst/u }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/dashboard?role=*");
+  await roleProgress.getByText("100%", { exact: true }).waitFor();
   await add.waitFor();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL(origin.href);
   await page.goto(new URL("/dashboard", origin).href);
   await page.waitForURL("**/account");
-  console.log("PASS workspace navigation, route state, narrow viewport, reduced motion, and sign-out");
+  console.log("PASS workspace navigation, empty dashboard, role-scoped comparison, keyboard selection, narrow viewport, reduced motion, and sign-out");
 } finally {
   await browser.close();
 }
