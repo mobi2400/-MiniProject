@@ -1,5 +1,6 @@
 import { validateRequirements } from "./cv-fit";
 import type { CvEvidence } from "./cv-text";
+import { requirementCategories, validateJobAnalysis } from "./job-analysis";
 
 // Groq exposes an OpenAI-compatible chat completions endpoint.
 export const groqEndpoint = "https://api.groq.com/openai/v1/chat/completions";
@@ -17,6 +18,25 @@ export async function requestComparison(
   evidence: CvEvidence[],
   request = fetch,
 ) {
+  const { parsed, excerpts } = await requestComparisonOutput(config, description, evidence, request, false);
+  const items = validateRequirements((parsed as { items?: unknown } | null)?.items, excerpts.map(({ line }) => line));
+  if (!items || items.some(({ title }) => !description.includes(title)) ||
+    new Set(items.map(({ title }) => title.toLowerCase())).size !== items.length) {
+    throw new Error("Comparison output did not match its sources");
+  }
+  return items;
+}
+
+export async function requestImportedComparison(config: { apiKey: string; model: string }, description: string, evidence: CvEvidence[], request = fetch) {
+  const { parsed, excerpts } = await requestComparisonOutput(config, description, evidence, request, true);
+  const report = validateJobAnalysis(parsed, description, excerpts);
+  if (!report) throw new Error("Job analysis output did not match its sources");
+  return report;
+}
+
+async function requestComparisonOutput(
+  config: { apiKey: string; model: string }, description: string, evidence: CvEvidence[], request: typeof fetch, imported: boolean,
+) {
   const excerpts = evidence
     .filter(({ excerpt }) => !/\S+@\S+\.\S+|(?:\+?\d[\s().-]*){8,}/u.test(excerpt))
     .slice(0, 100)
@@ -31,7 +51,7 @@ export async function requestComparison(
     body: JSON.stringify({
       model: config.model,
       temperature: 0,
-      max_tokens: 4000,
+      max_tokens: imported ? 7500 : 4000,
       response_format: { type: "json_object" },
       messages: [
         {
@@ -41,6 +61,12 @@ export async function requestComparison(
             "Return a JSON object with an items array of 1 to 30 distinct requirements.",
             "Each item has title (an exact contiguous quote from the job description, max 300 characters), required (boolean, false for preferred items), evidence (source line number as a string, or empty string if unsupported), and partial (boolean).",
             "Cite only lines that actually support the requirement. Set partial when the line is relevant but does not demonstrate the full requirement. Never infer missing qualifications.",
+            ...(imported ? [
+              "Only score explicit applicant requirements. Preserve required or preferred priority, including the section heading. Merge duplicates, keep either-or qualifications together, and separate responsibilities from qualifications.",
+              `For each item also return category (one of ${requirementCategories.join(", ")}), explanation (max 350 characters), and evidenceQuote (exact text from the cited CV line or empty if unsupported). Explain what is missing for a partial match.`,
+              "Also return responsibilities (up to 12 exact posting quotes), inferred (up to 6 objects with topic and exact supporting posting quote in source), industry and location (exact posting quotes or empty strings). Keep inferred practice topics out of the items array.",
+              "Never invent facts, metrics, credentials, hiring criteria, or links.",
+            ] : []),
           ].join(" "),
         },
         { role: "user", content: JSON.stringify({ description, excerpts }) },
@@ -63,10 +89,5 @@ export async function requestComparison(
   } catch {
     throw new Error("Comparison output did not match its sources");
   }
-  const items = validateRequirements((parsed as { items?: unknown } | null)?.items, excerpts.map(({ line }) => line));
-  if (!items || items.some(({ title }) => !description.includes(title)) ||
-    new Set(items.map(({ title }) => title.toLowerCase())).size !== items.length) {
-    throw new Error("Comparison output did not match its sources");
-  }
-  return items;
+  return { parsed, excerpts };
 }

@@ -1,7 +1,14 @@
 const live = globalThis.fetch;
 globalThis.fetch = (input, options) => {
   const target = String(input instanceof Request ? input.url : input);
-  if (process.env.OPENAI_API_KEY !== "local-e2e-fixture") return live(input, options);
+  if (process.env.GROQ_API_KEY !== "local-e2e-fixture") return live(input, options);
+  if (target === "https://api.tavily.com/search" && process.env.TAVILY_API_KEY === "local-e2e-fixture") {
+    return Promise.resolve(Response.json({ results: [{
+      title: "Operations Analyst Intern at Example Analytics",
+      url: "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/126",
+      content: "Support the operations team by writing SQL joins, reviewing reports, and explaining changes in weekly metrics.",
+    }] }));
+  }
   if (target === "https://api.tavily.com/extract" && process.env.TAVILY_API_KEY === "local-e2e-fixture") {
     const posting = "https://www.linkedin.com/jobs/view/reporting-analyst-9876543210";
     return (async () => {
@@ -23,10 +30,10 @@ globalThis.fetch = (input, options) => {
         (id === 125 ? "<p>Simulated provider error for browser verification.</p>" : ""),
     }));
   }
-  if (target === "https://api.openai.com/v1/responses") {
+  if (target === "https://api.groq.com/openai/v1/chat/completions") {
     return (async () => {
       const body = JSON.parse(options?.body ?? await input.clone().text());
-      const { description, excerpts } = JSON.parse(body.input);
+      const { description, excerpts } = JSON.parse(body.messages.find(({ role }) => role === "user").content);
       if (description.includes("Simulated provider error for browser verification.")) return new Response(null, { status: 503 });
       const reportLine = excerpts.find(({ excerpt }) => /SQL reports/i.test(excerpt));
       const report = String(reportLine?.line ?? "");
@@ -42,8 +49,9 @@ globalThis.fetch = (input, options) => {
       await new Promise((resolve) => setTimeout(resolve, 1200));
       const responsibilities = ["Build reports for the operations team and work with business stakeholders."];
       const inferred = [{ topic: "Explain a report to a nontechnical audience", source: responsibilities[0] }];
-      return Response.json({ status: "completed", output: [{ type: "message", content: [{ type: "output_text",
-        text: JSON.stringify({ items, responsibilities, inferred, industry: "", location: "" }) }] }] });
+      return Response.json({ choices: [{ finish_reason: "stop", message: {
+        content: JSON.stringify({ items, responsibilities, inferred, industry: "", location: "" }),
+      } }] });
     })();
   }
   return live(input, options);

@@ -123,7 +123,7 @@ async function verifyProviderReport(page, postingUrl) {
     assert.equal(await page.getByRole("heading", { name: /matches this job/u }).count(), 0);
     await page.getByRole("button", { name: "Recalculate CV match" }).click();
     await assertReport(page);
-    await page.getByRole("link", { name: "Back to preparation" }).click();
+    await page.getByRole("link", { name: "Back to job and CV" }).click();
     await page.getByLabel("CV file").setInputFiles({ ...cv, name: "updated-cv.txt" });
     await page.getByRole("button", { name: "Upload CV" }).click();
     await page.waitForURL(report);
@@ -180,6 +180,19 @@ async function verifyProviderReport(page, postingUrl) {
     await other.getByRole("heading", { name: "Portal Reporting Analyst", exact: true }).waitFor();
     await assertReport(other);
     console.log("PASS Tavily posting extraction through automatic CV analysis");
+
+    await other.setViewportSize({ width: 390, height: 844 });
+    await other.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Find jobs" }).click();
+    await other.getByLabel("Search titles").fill("Operations Analyst Intern");
+    await other.getByRole("button", { name: "Save search titles" }).click();
+    await other.getByText("Search titles saved.", { exact: true }).waitFor();
+    await other.getByRole("button", { name: "Find matching jobs" }).click();
+    await other.getByRole("link", { name: "Operations Analyst Intern", exact: true }).waitFor();
+    assert.ok(await other.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await other.getByRole("button", { name: "Prepare for Operations Analyst Intern", exact: true }).click();
+    await other.waitForURL("**/setup");
+    await other.getByRole("heading", { name: "Operations Analyst Intern", exact: true }).waitFor();
+    console.log("PASS mobile job discovery results and prepare action");
   } finally {
     await browser.close();
   }

@@ -1,7 +1,7 @@
 "use server";
 
 import { notFound } from "next/navigation";
-import { comparisonConfig, requestComparison } from "../../../../lib/ai-comparison";
+import { comparisonConfig, requestComparison, requestImportedComparison } from "../../../../lib/ai-comparison";
 import { readCv } from "../../../../lib/cv";
 import { calculateCvFit, validateRequirements } from "../../../../lib/cv-fit";
 import { one, run } from "../../../../lib/db";
@@ -57,8 +57,8 @@ export async function analyzeImportedJob(id: string, cvVersion: number, jobVersi
     if (!(await reserveJobIntelligenceRequest(account, "compare"))) {
       return { error: "You’ve reached today’s automatic comparison limit. You can still compare your CV manually." };
     }
-    const items = await requestComparison(config, job.description, cv.evidence);
-    const result = await persistComparison(id, cvVersion, jobVersion, items, false);
+    const { items, analysis } = await requestImportedComparison(config, job.description, cv.evidence);
+    const result = await persistComparison(id, cvVersion, jobVersion, items, false, analysis);
     return "error" in result ? { error: result.error } : {};
   } catch {
     return { error: "AI comparison could not be generated. Try again or compare the CV manually." };

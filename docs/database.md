@@ -68,3 +68,14 @@ Configure these in Vercel for each environment (Production and Preview):
 - `GROQ_API_KEY`: (Optional) Groq API key if AI comparison features are used.
 - `GROQ_COMPARISON_MODEL`: (Optional) Groq model name that supports JSON output mode.
 - `GREENHOUSE_BOARDS`: (Optional) Comma-separated Greenhouse job board tokens.
+- `TAVILY_API_KEY`: (Optional) Enables web discovery and extraction for recognized individual portal links. Greenhouse and Lever imports use their public job board APIs.
+
+## Candidate UI smoke tests
+
+Use a disposable local database separate from the one used by `npm test`. Run migrations and start the app on port 3101. Install `playwright-core` in a temporary directory and set `CAREERPILOT_TEST_TOOLS` to that directory. Set `CAREERPILOT_BROWSER` if Chrome is installed at a nonstandard path.
+
+- Run `node tests/browser/workspace-smoke.mjs` to check global navigation, scoped dashboard results, keyboard use, and reduced motion.
+- Run `node tests/browser/preparation-flow-smoke.mjs` to check landing, registration, profile, job and CV setup, comparison, practice, revised CV download, and return navigation. Set `CAREERPILOT_UI_SCREENSHOTS` to capture visual checkpoints.
+- For `node tests/browser/job-link-smoke.mjs`, start the app process with `GROQ_API_KEY`, `GROQ_COMPARISON_MODEL`, and `TAVILY_API_KEY` set to `local-e2e-fixture` and `NODE_OPTIONS=--require=./tests/browser/job-services-fixture.cjs`. The fixture exercises URL import, web discovery, and structured comparison with synthetic data.
+
+To check a live provider, start the local app with real provider configuration without the fixture preload. Run the job-link smoke test with `CAREERPILOT_E2E_LIVE_JOB_URL` set to an individual posting that explicitly asks for SQL reporting. The runner uses a synthetic CV and checks the resulting score and saved report.
