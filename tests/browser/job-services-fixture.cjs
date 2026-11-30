@@ -1,4 +1,17 @@
 const live = globalThis.fetch;
+const searchDelay = Number(process.env.CAREERPILOT_TEST_SEARCH_DELAY_MS);
+if (searchDelay > 0) {
+  // This fixture is loaded synchronously by Node's --require option.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Pool } = require("pg");
+  const query = Pool.prototype.query;
+  Pool.prototype.query = function (text, ...args) {
+    if (typeof text === "string" && text.includes("SELECT titles_json FROM job_search_preferences")) {
+      return new Promise((resolve) => setTimeout(resolve, searchDelay)).then(() => query.call(this, text, ...args));
+    }
+    return query.call(this, text, ...args);
+  };
+}
 globalThis.fetch = (input, options) => {
   const target = String(input instanceof Request ? input.url : input);
   if (process.env.GROQ_API_KEY !== "local-e2e-fixture") return live(input, options);
@@ -23,10 +36,14 @@ globalThis.fetch = (input, options) => {
   }
   if (target.startsWith("https://boards-api.greenhouse.io/v1/boards/careerpilot-fixture/jobs/")) {
     const id = Number(target.split("/").at(-1));
-    if (![123, 124, 125].includes(id)) return Promise.resolve(new Response(null, { status: 404 }));
+    if (![123, 124, 125, 127, 128].includes(id)) return Promise.resolve(new Response(null, { status: 404 }));
+    const requirementsOnly = {
+      127: "Prepare operational summaries.",
+      128: "Facilitate workshop retrospectives.",
+    }[id];
     return Promise.resolve(Response.json({ id, title: id === 123 ? "Junior Data Analyst" : "Reporting Analyst",
       company_name: "Example Analytics", location: { name: "Remote" },
-      content: "<h2>Responsibilities</h2><p>Build reports for the operations team and work with business stakeholders.</p><h2>Requirements</h2><ul><li>Build reports using SQL.</li><li>Write SQL joins.</li></ul><h2>Preferred qualifications</h2><ul><li>Build Power BI dashboards.</li></ul>" +
+      content: requirementsOnly ? `<p>Join our small operations team and support program leads during their weekly planning meetings.</p><h2>Requirements</h2><p>${requirementsOnly}</p>` : "<h2>Responsibilities</h2><p>Build reports for the operations team and work with business stakeholders.</p><h2>Requirements</h2><ul><li>Build reports using SQL.</li><li>Write SQL joins.</li></ul><h2>Preferred qualifications</h2><ul><li>Build Power BI dashboards.</li></ul>" +
         (id === 125 ? "<p>Simulated provider error for browser verification.</p>" : ""),
     }));
   }
@@ -39,6 +56,10 @@ globalThis.fetch = (input, options) => {
       const report = String(reportLine?.line ?? "");
       const evidenceQuote = reportLine?.excerpt ?? "";
       const items = [
+        { title: "Prepare operational summaries.", required: true, evidence: report, partial: false, evidenceQuote,
+          category: "Experience", explanation: "The CV describes producing reports for the operations team." },
+        { title: "Facilitate workshop retrospectives.", required: true, evidence: "", partial: false, evidenceQuote: "",
+          category: "Soft skills", explanation: "The CV does not describe facilitation." },
         { title: "Build reports using SQL.", required: true, evidence: report, partial: false, evidenceQuote,
           category: "Technical skills", explanation: "The CV describes building reports in SQL." },
         { title: "Write SQL joins.", required: true, evidence: report, partial: true, evidenceQuote,

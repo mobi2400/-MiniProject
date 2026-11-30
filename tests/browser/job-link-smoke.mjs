@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -169,10 +170,54 @@ async function verifyProviderReport(page, postingUrl) {
     await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
     console.log("PASS AI failure supports a saved manual comparison");
 
+    await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/127");
+    await page.waitForURL("**/analysis");
+    await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
+    await page.getByText("No supported keywords were detected in this posting.").waitFor();
+    await page.getByRole("link", { name: "Tailor CV for this listing" }).click();
+    await page.getByRole("button", { name: "Generate tailored draft" }).click();
+    await page.getByRole("heading", { name: "Suggested changes" }).waitFor();
+    await page.getByText("Prepare operational summaries.", { exact: true }).waitFor();
+    await page.getByText(/Experience · CV line 2/u).waitFor();
+    await page.reload();
+    await page.getByRole("heading", { name: "Suggested changes" }).waitFor();
+    for (const width of [320, 700, 920, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      const screenshots = process.env.CAREERPILOT_UI_SCREENSHOTS;
+      if (screenshots && (width === 320 || width === 1440)) {
+        await mkdir(screenshots, { recursive: true });
+        await page.screenshot({ path: resolve(screenshots, `tailored-cv-${width}.png`), animations: "disabled", fullPage: true });
+      }
+    }
+    await page.getByRole("link", { name: "Continue to skill practice" }).click();
+    await page.waitForURL("**/offer");
+    await page.getByRole("navigation", { name: "Preparation journey" }).waitFor();
+    await page.getByRole("link", { name: "Review preparation resources" }).click();
+    await page.waitForURL("**/analysis#preparation-plan-heading");
+    await page.getByRole("heading", { name: "Your preparation plan" }).waitFor();
+    await page.waitForFunction(() => {
+      const heading = document.querySelector("#preparation-plan-heading");
+      const bounds = heading?.getBoundingClientRect();
+      return bounds && bounds.top >= 0 && bounds.bottom <= window.innerHeight;
+    });
+    console.log("PASS tailored draft uses cited CV evidence even without recognized keywords");
+
+    await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/128");
+    await page.waitForURL("**/analysis");
+    await page.getByRole("heading", { name: /matches this job: 0%/u }).waitFor();
+    const noEvidenceAnalysis = page.url();
+    await page.getByRole("link", { name: "Tailor CV for this listing" }).click();
+    await page.getByRole("heading", { name: "No relevant CV evidence yet" }).waitFor();
+    await page.getByRole("link", { name: "Review CV evidence" }).click();
+    await page.waitForURL(noEvidenceAnalysis);
+    console.log("PASS tailored CV empty state returns to the right comparison");
+
     const other = await browser.newPage();
     await register(other, "Other");
     const inaccessible = await other.goto(report);
     assert.equal(inaccessible.status(), 404);
+    await other.getByRole("heading", { name: "Page unavailable" }).waitFor();
     assert.equal(await other.getByRole("heading", { name: "Corrected Data Analyst" }).count(), 0);
     console.log("PASS cross-account report access rejected");
 
@@ -181,12 +226,14 @@ async function verifyProviderReport(page, postingUrl) {
     await assertReport(other);
     console.log("PASS Tavily posting extraction through automatic CV analysis");
 
-    await other.setViewportSize({ width: 390, height: 844 });
+    await other.setViewportSize({ width: 320, height: 844 });
     await other.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Find jobs" }).click();
-    await other.getByLabel("Search titles").fill("Operations Analyst Intern");
+    await other.getByText(/Titles suggested from your CV/u).click();
+    await other.getByRole("button", { name: "Add Data Analyst", exact: true }).click();
+    assert.equal(await other.getByLabel("Search titles").inputValue(), "Data Analyst");
     await other.getByRole("button", { name: "Save search titles" }).click();
     await other.getByText("Search titles saved.", { exact: true }).waitFor();
-    await other.getByRole("button", { name: "Find matching jobs" }).click();
+    await other.getByLabel("Preferred location (optional)").press("Enter");
     await other.getByRole("link", { name: "Operations Analyst Intern", exact: true }).waitFor();
     assert.ok(await other.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await other.getByRole("button", { name: "Prepare for Operations Analyst Intern", exact: true }).click();

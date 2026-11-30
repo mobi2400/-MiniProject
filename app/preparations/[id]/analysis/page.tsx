@@ -18,11 +18,13 @@ import { suggestRequirements } from "../../../../lib/requirement-suggestions";
 export default async function Analysis({ params }: { params: Promise<{ id: string }> }) {
   const account = await requireAccount();
   const { id } = await params;
-  const job = await readTargetJob(account, id);
+  const [job, cv, listing, stage] = await Promise.all([
+    readTargetJob(account, id),
+    readCv(account, id),
+    readListingSnapshot(account, id),
+    getStage(account, id),
+  ]);
   if (!job) notFound();
-  const cv = await readCv(account, id);
-  const listing = await readListingSnapshot(account, id);
-  const stage = await getStage(account, id);
 
   const stored =
     cv &&

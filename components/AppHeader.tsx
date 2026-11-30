@@ -41,7 +41,7 @@ function WorkspaceNav({ pathname }: { pathname: string }) {
 
 export function AppFrame({ signedIn, children }: { signedIn: boolean; children: ReactNode }) {
   const pathname = usePathname();
-  if (pathname === "/") return children;
+  if (pathname === "/") return <div key={pathname} className="route-content">{children}</div>;
 
   if (!signedIn) {
     return (
@@ -49,7 +49,7 @@ export function AppFrame({ signedIn, children }: { signedIn: boolean; children: 
         <header className="public-topbar">
           <Brand href="/" />
         </header>
-        {children}
+        <div key={pathname} className="route-content">{children}</div>
       </>
     );
   }
@@ -57,7 +57,7 @@ export function AppFrame({ signedIn, children }: { signedIn: boolean; children: 
   return (
     <div className="workspace-frame">
       <WorkspaceNav pathname={pathname} />
-      <div className="workspace-content" key={pathname}>{children}</div>
+      <div className="workspace-content route-content" key={pathname}>{children}</div>
     </div>
   );
 }

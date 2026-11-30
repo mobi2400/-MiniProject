@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { one, run } from "./db";
 
 const cookieName = "miniproject_session";
@@ -51,7 +52,7 @@ export async function readSession(): Promise<{ accountId: string; id: string } |
   }
 }
 
-export async function currentAccountId(): Promise<string | null> {
+export const currentAccountId = cache(async function currentAccountId(): Promise<string | null> {
   const session = await readSession();
   if (!session) return null;
   const active = await one<{ id: string }>(
@@ -59,18 +60,12 @@ export async function currentAccountId(): Promise<string | null> {
     [session.id, session.accountId, Math.floor(Date.now() / 1000)],
   );
   return active ? session.accountId : null;
-}
+});
 
 export async function requireAccount(): Promise<string> {
-  const session = await readSession();
-  const active =
-    session &&
-    (await one<{ "?column?": number } | { [key: string]: unknown }>(
-      "SELECT 1 FROM sessions WHERE id = $1 AND account_id = $2 AND expires_at > $3",
-      [session.id, session.accountId, Math.floor(Date.now() / 1000)],
-    ));
-  if (!session || !active) redirect("/account");
-  return session.accountId;
+  const account = await currentAccountId();
+  if (!account) redirect("/account");
+  return account;
 }
 
 export async function endSession(): Promise<void> {

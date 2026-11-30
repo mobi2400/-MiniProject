@@ -1,11 +1,25 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useFormStatus } from "react-dom";
+import Link from "next/link";
 import { mergeListings, type BoardResult } from "../../lib/job-sources";
 import type { DiscoveredJob, DiscoveryResponse } from "../../lib/tavily-jobs";
 import { discoverWebJobs, prepareForListing, prepareFromDiscoveredJob, searchSavedJobs } from "./actions";
 
-export function SearchResults({ hasConfiguredBoards = false }: { hasConfiguredBoards?: boolean }) {
+function PrepareJobButton({ title }: { title: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" className="button-secondary" aria-label={`Prepare for ${title}`} disabled={pending}>
+      {pending ? "Opening preparation…" : "Prepare for this job"}
+    </button>
+  );
+}
+
+export function SearchResults({ hasConfiguredBoards = false, hasSavedTitles }: {
+  hasConfiguredBoards?: boolean;
+  hasSavedTitles: boolean;
+}) {
   const [discovery, setDiscovery] = useState<DiscoveryResponse | null>(null);
   const [webLocation, setWebLocation] = useState("");
   const [webError, setWebError] = useState("");
@@ -72,20 +86,27 @@ export function SearchResults({ hasConfiguredBoards = false }: { hasConfiguredBo
   return (
     <>
       <section className="fields" aria-labelledby="web-job-discovery">
-        <h2 id="web-job-discovery">Discover jobs across the web</h2>
-        <label>
-          Preferred location (optional)
-          <input
-            type="text"
-            placeholder="e.g. Bengaluru, Remote, Hybrid"
-            value={webLocation}
-            onChange={(event) => setWebLocation(event.target.value)}
-            maxLength={100}
-          />
-        </label>
-        <button type="button" className="button" disabled={webPending} onClick={searchWeb}>
-          {webPending ? "Searching the web…" : "Find matching jobs"}
-        </button>
+        <h3 id="web-job-discovery">Search across job boards</h3>
+        <form className="job-web-form" onSubmit={(event) => {
+          event.preventDefault();
+          if (hasSavedTitles && !webPending) searchWeb();
+        }}>
+          <label>
+            Preferred location (optional)
+            <input
+              type="text"
+              placeholder="e.g. Bengaluru, Remote, Hybrid"
+              value={webLocation}
+              onChange={(event) => setWebLocation(event.target.value)}
+              maxLength={100}
+            />
+          </label>
+          {!hasSavedTitles && <p className="workspace-field-hint">Save a search title to find matching jobs.</p>}
+          <button type="submit" className="button" disabled={webPending || !hasSavedTitles}>
+            {webPending ? "Searching the web…" : "Find matching jobs"}
+          </button>
+        </form>
+        {!discovery && <p className="workspace-field-hint">Already have a posting? <Link href="/preparations/new">Analyze a job link</Link>.</p>}
         {webError && <p role="alert">{webError}</p>}
         {discovery && (
           <>
@@ -108,9 +129,7 @@ export function SearchResults({ hasConfiguredBoards = false }: { hasConfiguredBo
                     </p>
                     <p>{job.snippet}</p>
                     <form action={() => startFromDiscovered(job)}>
-                      <button type="submit" className="button-secondary" aria-label={`Prepare for ${job.title}`}>
-                        Prepare for this job
-                      </button>
+                      <PrepareJobButton title={job.title} />
                     </form>
                   </li>
                 ))}
@@ -122,8 +141,8 @@ export function SearchResults({ hasConfiguredBoards = false }: { hasConfiguredBo
 
       {hasConfiguredBoards && (
         <section className="fields" aria-labelledby="search-listings">
-          <h2 id="search-listings">Configured company boards</h2>
-          <button type="button" className="button" disabled={boardPending} onClick={() => searchBoards()}>
+          <h3 id="search-listings">Configured company boards</h3>
+          <button type="button" className="button" disabled={boardPending || !hasSavedTitles} onClick={() => searchBoards()}>
             {boardPending ? "Searching…" : "Search company boards"}
           </button>
           {boardError && <p role="alert">{boardError}</p>}
@@ -185,9 +204,7 @@ export function SearchResults({ hasConfiguredBoards = false }: { hasConfiguredBo
                         if (result?.error) setBoardError(result.error);
                       }}
                     >
-                      <button type="submit" className="button-secondary" aria-label={`Prepare for ${job.title}`}>
-                        Prepare for this job
-                      </button>
+                      <PrepareJobButton title={job.title} />
                     </form>
                   </li>
                 ))}

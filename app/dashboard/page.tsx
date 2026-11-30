@@ -1,21 +1,23 @@
 import Link from "next/link";
-import { readCv } from "../../lib/cv";
 import { copy } from "../../lib/copy";
+import type { Requirement } from "../../lib/cv-fit";
 import { many, one } from "../../lib/db";
-import { getStage, type JourneyStage } from "../../lib/journey";
+import { resolveJourneyStage } from "../../lib/journey";
 import { requireAccount } from "../../lib/session";
-import { readDiagnostic, readReassessments, readTrainingRequirements } from "../../lib/training";
 import { hasCoverage } from "../../lib/training-bank";
 import { skillLabel } from "../../lib/skill-label";
 import "./dashboard.css";
 
-type Prep = { id: string; title: string; version: number; company: string | null };
-
-type JobSummary = {
-  prep: Prep;
-  stage: JourneyStage;
+type DashboardPreparation = {
+  id: string;
+  title: string;
+  company: string | null;
+  cv_version: number | null;
   score: number | null;
-  answered: number;
+  items_json: string | null;
+  diagnostic_submitted_at: number | null;
+  diagnostic_score: number | null;
+  attempts: { sequence: number; score: number | null }[];
 };
 
 const nextStepReason: Record<number, string> = {
@@ -25,31 +27,6 @@ const nextStepReason: Record<number, string> = {
   4: "Review the skills this role needs and pick up where you left off.",
   5: "Your revised CV is ready to review and download.",
 };
-
-async function summarize(accountId: string, prep: Prep, stage: JourneyStage): Promise<JobSummary> {
-  const cv = await readCv(accountId, prep.id);
-  const [comparison, diagnostic, attempts] = await Promise.all([
-    cv
-      ? one<{ score: number }>(
-          "SELECT score FROM cv_comparisons WHERE preparation_id = $1 AND cv_version = $2 AND job_version = $3",
-          [prep.id, cv.version, prep.version],
-        )
-      : Promise.resolve(undefined),
-    readDiagnostic(accountId, prep.id, prep.version),
-    readReassessments(accountId, prep.id, prep.version),
-  ]);
-  const answered = attempts.filter(({ score }) => score !== null).length + (diagnostic?.submittedAt ? 1 : 0);
-  return { prep, stage, score: comparison?.score ?? null, answered };
-}
-
-async function loadJobDetails(accountId: string, prep: Prep) {
-  const [diagnostic, attempts, required] = await Promise.all([
-    readDiagnostic(accountId, prep.id, prep.version),
-    readReassessments(accountId, prep.id, prep.version),
-    readTrainingRequirements(accountId, prep.id, prep.version),
-  ]);
-  return { diagnostic, attempts, required };
-}
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
@@ -62,26 +39,44 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const accountId = await requireAccount();
-  const profile = await one<{ name: string; career_goal: string }>(
+  const [profile, preparations] = await Promise.all([one<{ name: string; career_goal: string }>(
     "SELECT name, career_goal FROM profiles WHERE account_id = $1",
     [accountId],
-  );
-
-  const preparations = await many<Prep>(
+  ), many<DashboardPreparation>(
     `
-    SELECT p.id, j.title, j.version, s.company
-    FROM preparations p JOIN target_job_versions j ON j.preparation_id = p.id
+    SELECT p.id, j.title, s.company, cv.version AS cv_version, c.items_json, c.score,
+      d.submitted_at AS diagnostic_submitted_at, d.score AS diagnostic_score,
+      COALESCE(a.attempts, '[]'::json) AS attempts
+    FROM preparations p
+    JOIN LATERAL (
+      SELECT title, version FROM target_job_versions WHERE preparation_id = p.id ORDER BY version DESC LIMIT 1
+    ) j ON true
+    LEFT JOIN LATERAL (
+      SELECT version FROM cv_versions WHERE preparation_id = p.id ORDER BY version DESC LIMIT 1
+    ) cv ON true
+    LEFT JOIN cv_comparisons c ON c.preparation_id = p.id AND c.cv_version = cv.version AND c.job_version = j.version
+    LEFT JOIN diagnostic_attempts d ON d.preparation_id = p.id AND d.job_version = j.version
     LEFT JOIN listing_snapshots s ON s.preparation_id = p.id
-    WHERE p.account_id = $1 AND j.version = (
-      SELECT MAX(version) FROM target_job_versions WHERE preparation_id = p.id
-    )
+    LEFT JOIN LATERAL (
+      SELECT json_agg(json_build_object('sequence', sequence, 'score', score) ORDER BY sequence) AS attempts
+      FROM reassessments WHERE preparation_id = p.id AND job_version = j.version
+    ) a ON true
+    WHERE p.account_id = $1
     ORDER BY p.created_at DESC, p.id
     `,
     [accountId],
-  );
+  )]);
 
-  const stages = await Promise.all(preparations.map((prep) => getStage(accountId, prep.id)));
-  const summaries = await Promise.all(preparations.map((prep, i) => summarize(accountId, prep, stages[i])));
+  const summaries = preparations.map((prep) => {
+    const required = prep.items_json ? (JSON.parse(prep.items_json) as Requirement[]).filter((item) => item.required) : null;
+    const scored = prep.attempts.filter(({ score }) => score !== null);
+    const diagnosticSubmitted = Boolean(prep.diagnostic_submitted_at);
+    const stage = resolveJourneyStage(prep.id, {
+      hasJob: true, hasCv: prep.cv_version !== null, required, diagnosticSubmitted, attempts: prep.attempts,
+    });
+    return { prep, required: required ?? [], scored, stage, score: prep.score, diagnosticSubmitted,
+      answered: scored.length + Number(diagnosticSubmitted) };
+  });
 
   // Summary across all of the account's jobs
   const inProgress = summaries.filter(({ stage }) => stage.step < 5).length;
@@ -91,19 +86,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // The job to continue with: the one picked in the switcher, otherwise the most recent
   const selectedId = (await searchParams).role;
   const selected = summaries.find(({ prep }) => prep.id === selectedId) ?? summaries[0];
-  const details = selected ? await loadJobDetails(accountId, selected.prep) : null;
-  const scored = details?.attempts.filter(({ score }) => score !== null) ?? [];
-  const history = [
-    ...(details?.diagnostic?.submittedAt
-      ? [{ key: "diagnostic", label: copy.diagnostic, score: details.diagnostic.score, href: `/preparations/${selected?.prep.id}/diagnostic` }]
+  const history = selected ? [
+    ...(selected.diagnosticSubmitted
+      ? [{ key: "diagnostic", label: copy.diagnostic, score: selected.prep.diagnostic_score, href: `/preparations/${selected.prep.id}/diagnostic` }]
       : []),
-    ...scored.map((attempt, index) => ({
+    ...selected.scored.map((attempt, index) => ({
       key: `check-${attempt.sequence}`,
       label: `${copy.reassessment} ${index + 1}`,
       score: attempt.score,
-      href: `/preparations/${selected?.prep.id}/reassessment`,
+      href: `/preparations/${selected.prep.id}/reassessment`,
     })),
-  ];
+  ] : [];
   const latestCheck = history.at(-1)?.score ?? null;
 
   return (
@@ -116,7 +109,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         {profile && <Link className="button" href="/preparations/new">Add a job <span aria-hidden="true">↗</span></Link>}
       </header>
 
-      {selected && details ? (
+      {selected ? (
         <>
           <section className="candidate-dashboard-stats" aria-label="Your progress across all jobs">
             <Stat label="Saved jobs" value={summaries.length} />
@@ -175,9 +168,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
               <section className="candidate-panel" aria-labelledby="skills-heading">
                 <div className="candidate-panel-heading"><h2 id="skills-heading">Skills for this role</h2></div>
-                {details.required.length ? (
+                {selected.required.length ? (
                   <ul className="candidate-detail-list">
-                    {details.required.map((item) => (
+                    {selected.required.map((item) => (
                       <li key={item.id}>
                         <span>{skillLabel(item.title)}</span>
                         <span className={`badge ${hasCoverage(item.title) ? "badge-ok" : "badge-warn"}`}>

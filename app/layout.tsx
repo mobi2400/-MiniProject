@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const signedIn = Boolean(await currentAccountId());
   return (
-    <html lang="en" className={manrope.variable} data-scroll-behavior="smooth">
+    <html lang="en" className={manrope.variable}>
       <body>
         <a href="#main-content" className="skip">
           Skip to main content

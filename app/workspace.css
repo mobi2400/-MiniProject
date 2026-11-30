@@ -7,6 +7,8 @@
   --workspace-line: #dce5e9;
   --workspace-rail: #10283b;
   --workspace-mint: #a5edcc;
+  --workspace-card-radius: .875rem;
+  --workspace-control-radius: .625rem;
   font-family: var(--candidate-font, "Inter"), system-ui, sans-serif;
 }
 
@@ -100,18 +102,42 @@
 .workspace-signout button:hover { background: #203b4d; color: #fff; }
 .workspace-nav :focus-visible { outline-color: var(--workspace-mint); }
 
-.workspace-content { min-width: 0; animation: workspace-enter 200ms ease-out both; }
+html { scroll-behavior: auto; scrollbar-gutter: stable; }
+.workspace-content { min-width: 0; }
 .workspace-content > main { scroll-margin-top: 1rem; }
 .workspace-content .form-page > * { animation: none; }
-@keyframes workspace-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.route-content > :is(main:not(.route-loading), .career-landing) { animation: route-enter 180ms ease-out; }
+@keyframes route-enter { from { opacity: .65; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+.route-loading { width: min(calc(100% - 2rem), 74rem); min-height: 16rem; margin-inline: auto; padding-block: clamp(1.5rem, 4vw, 3rem); }
+.workspace-content .route-loading { width: min(calc(100% - 3.5rem), 74rem); }
+.route-loading-status { display: flex; align-items: center; gap: .65rem; color: var(--ink); font-weight: 750; }
+.route-loading-indicator { width: 1.15rem; height: 1.15rem; border: 2px solid var(--line); border-top-color: var(--indigo); border-radius: 50%; animation: route-spin .8s linear infinite; }
+.route-loading-lines { display: grid; gap: .7rem; margin-block-start: 1.2rem; }
+.route-loading-lines span { width: min(100%, 30rem); height: .75rem; border-radius: .5rem; background: var(--line); }
+.route-loading-lines span:first-child { width: min(70%, 16rem); height: 1.35rem; }
+.route-loading-lines span:last-child { width: min(55%, 20rem); }
+@keyframes route-spin { to { transform: rotate(360deg); } }
 
 .workspace-content .preparation-page { width: min(calc(100% - 3.5rem), 74rem); max-width: none; margin-block: 0; padding-block: clamp(1.25rem, 3vw, 2.75rem) 3rem; }
+.workspace-content :is(.card, .comparison-score, .candidate-missing) { border-radius: var(--workspace-card-radius); }
+.workspace-content :is(.button, .button-secondary, :where(input:not([type="radio"], [type="checkbox"]), textarea, select)) { border-radius: var(--workspace-control-radius); }
+.workspace-content :is(.button, .button-secondary):is(:hover, :active):not(:disabled) { transform: none; }
+.workspace-content summary:hover { color: var(--indigo-dark); }
+.workspace-content :is(summary, a, button, input, textarea, select):focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: 3px; }
 .preparation-title { margin-block: .25rem 1rem; }
 .preparation-page .preparation-title h1 { margin: 0; font-size: clamp(1.85rem, 4vw, 2.8rem); letter-spacing: -.05em; line-height: 1.12; overflow-wrap: anywhere; }
 .preparation-title p { margin: .45rem 0 0; color: var(--muted); }
 .preparation-title .preparation-subtitle { margin: .45rem 0 0; color: var(--muted); font-size: 1rem; font-weight: 750; }
 .preparation-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1rem; align-items: start; }
-.workspace-search-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.45fr); }
+.workspace-search-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+.workspace-search-grid h3 { margin: 0; font-size: 1rem; }
+.job-web-form { display: grid; gap: .8rem; }
+.workspace-search-grid .workspace-field-hint { margin: 0; color: var(--muted); font-size: .9rem; }
+.workspace-title-suggestions { margin-top: 1rem; border-top: 1px solid var(--line); }
+.workspace-title-suggestions summary { padding-block: .65rem; cursor: pointer; font-weight: 750; }
+.workspace-title-suggestions li + li { margin-top: .75rem; }
+.workspace-title-suggestions p { margin: .25rem 0; color: var(--muted); font-size: .88rem; }
 .workspace-search-grid :is(ul, ol) { padding-inline-start: 1.3rem; }
 .workspace-search-grid section section + section { padding-top: 1rem; border-top: 1px solid var(--line); }
 .workspace-search-grid :is(p, li) { overflow-wrap: anywhere; }
@@ -145,12 +171,17 @@
 .preparation-page .button { background: var(--workspace-accent); }
 .preparation-page .button:hover { background: var(--indigo-dark); }
 .preparation-page .danger-zone:not([open]) { padding-block: .25rem; border-color: var(--line); background: transparent; }
+.preparation-page #preparation-plan-heading { scroll-margin-top: 1rem; }
 .preparation-page input[type="file"]::file-selector-button { margin-inline-end: .5rem; padding: .3rem .55rem; border: 1px solid #b9cfca; border-radius: .4rem; background: #e2f3ec; color: var(--ink); font: inherit; font-size: .85rem; font-weight: 750; cursor: pointer; }
 .preparation-confirmation { max-width: 50rem; }
-.preparation-draft-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 1rem; }
-.preparation-draft-list { padding-inline-start: 1.5rem; }
-.preparation-draft-list li { padding: .55rem 0; }
-.preparation-draft-list li + li { border-top: 1px solid var(--line); }
+.tailored-grid { display: grid; grid-template: "result controls" auto / minmax(0, 1fr) minmax(18rem, .45fr); align-items: start; gap: 1rem; }
+.tailored-grid > .card { margin: 0; min-width: 0; }
+.preparation-draft-controls { grid-area: controls; display: grid; justify-items: start; gap: .85rem; }
+.preparation-draft-result { grid-area: result; overflow-wrap: anywhere; }
+.preparation-draft-result p:last-child { margin-bottom: 0; }
+.preparation-draft-list { margin-block: .85rem 0; padding-inline-start: 1.35rem; }
+.preparation-draft-list > li { padding: .55rem 0; }
+.preparation-draft-list > li + li { border-top: 1px solid var(--line); }
 .preparation-question, .preparation-feedback { max-width: 54rem; }
 .preparation-question fieldset { padding: .75rem; border-color: var(--line); border-radius: .6rem; }
 .preparation-question legend { font-weight: 800; }
@@ -194,12 +225,13 @@
   .workspace-signout button { padding-inline: .25rem; font-size: .8rem; }
   .workspace-signout span { display: none; }
   .workspace-content > main { scroll-margin-top: 6.75rem; }
-  .workspace-content .preparation-page { width: calc(100% - 1.75rem); }
-  .preparation-page :is(#job-details-heading, #cv-details-heading) { scroll-margin-top: 7.25rem; }
+  .workspace-content :is(.preparation-page, .route-loading) { width: calc(100% - 1.75rem); }
+  .preparation-page :is(#job-details-heading, #cv-details-heading, #preparation-plan-heading) { scroll-margin-top: 7.25rem; }
 }
 
 @media (max-width: 640px) {
   .preparation-split { grid-template-columns: minmax(0, 1fr); }
+  .tailored-grid { grid-template: "controls" auto "result" auto / minmax(0, 1fr); }
   .preparation-page .journey-step > :is(a, .journey-static) { justify-content: center; padding: .3rem; }
   .preparation-page .journey-step .step-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
@@ -211,7 +243,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workspace-content { animation: none; }
+  .route-content > :is(main:not(.route-loading), .career-landing),
+  .route-loading-indicator { animation: none; }
   .workspace-nav a,
   .workspace-nav button { transition: none; }
 }

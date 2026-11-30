@@ -15,11 +15,13 @@ import { JobCorrection } from "./job-correction";
 export default async function PreparationSetup({ params }: { params: Promise<{ id: string }> }) {
   const accountId = await requireAccount();
   const { id } = await params;
-  const job = await readTargetJob(accountId, id);
+  const [job, cv, listing, stage] = await Promise.all([
+    readTargetJob(accountId, id),
+    readCv(accountId, id),
+    readListingSnapshot(accountId, id),
+    getStage(accountId, id),
+  ]);
   if (!job) notFound();
-  const cv = await readCv(accountId, id);
-  const listing = await readListingSnapshot(accountId, id);
-  const stage = await getStage(accountId, id);
   const sourceUrl = listing && parseJobUrl(listing.url);
   const canCheckListing = listing && listing.source_id !== "manual-url" &&
     (!listing.imported_by_url || (sourceUrl && greenhouseJobUrl(sourceUrl)));

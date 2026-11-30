@@ -1,16 +1,20 @@
 import { analyzeKeywords } from "./ats-keywords";
+import { readCv } from "./cv";
+import type { Requirement } from "./cv-fit";
 import type { CvEvidence } from "./cv-text";
 import { one, run } from "./db";
-import type { Confirmation } from "./keyword-confirmations";
+import { readKeywordConfirmations, type Confirmation } from "./keyword-confirmations";
+import { readListingSnapshot, readTargetJob } from "./preparations";
 
 export type TailoredEdit = {
   terms: string[];
   section: string;
   text: string;
+  requirements?: string[];
   source: { type: "cv"; line: number } | { type: "confirmation"; term: string };
 };
 
-export function buildTailoredEdits(description: string, evidence: CvEvidence[], confirmations: Confirmation[]) {
+export function buildTailoredEdits(description: string, evidence: CvEvidence[], confirmations: Confirmation[], comparison: Requirement[] = []) {
   const edits = new Map<string, TailoredEdit>();
   for (const { term, source } of analyzeKeywords(description, evidence).keywords) {
     if (source) {
@@ -35,7 +39,46 @@ export function buildTailoredEdits(description: string, evidence: CvEvidence[], 
         source: { type: "confirmation", term },
       });
   }
+  for (const { title, evidence: line } of comparison) {
+    if (!line || !description.includes(title)) continue;
+    const source = evidence.find((entry) => String(entry.line) === line);
+    if (!source) continue;
+    const key = `line:${source.line}`;
+    const existing = edits.get(key);
+    if (existing) {
+      const requirements = existing.requirements ??= [];
+      if (!requirements.includes(title)) requirements.push(title);
+    } else {
+      edits.set(key, {
+        terms: [],
+        section: source.section,
+        text: source.excerpt,
+        requirements: [title],
+        source: { type: "cv", line: source.line },
+      });
+    }
+  }
   return [...edits.values()];
+}
+
+export async function readTailoringContext(account: string, id: string) {
+  const [job, listing, cv] = await Promise.all([
+    readTargetJob(account, id),
+    readListingSnapshot(account, id),
+    readCv(account, id),
+  ]);
+  if (!job || !listing) return null;
+  if (!cv) return { job, listing, cv, edits: [], hasComparison: false };
+  const [confirmations, comparison] = await Promise.all([
+    readKeywordConfirmations(account, id, job.version),
+    one<{ items_json: string }>(`
+      SELECT c.items_json FROM cv_comparisons c JOIN preparations p ON p.id = c.preparation_id
+      WHERE p.account_id = $1 AND p.id = $2 AND c.cv_version = $3 AND c.job_version = $4
+    `, [account, id, cv.version, job.version]),
+  ]);
+  const edits = buildTailoredEdits(job.description, cv.evidence, confirmations,
+    comparison ? JSON.parse(comparison.items_json) as Requirement[] : []);
+  return { job, listing, cv, edits, hasComparison: Boolean(comparison) };
 }
 
 export async function readTailoredDraft(account: string, id: string) {

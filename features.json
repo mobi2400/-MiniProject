@@ -1,5 +1,18 @@
 [
   {
+    "id": "polish-workspace-navigation-and-recovery",
+    "description": "CareerPilot gives immediate feedback during navigation, keeps controls stable, and helps candidates recover from empty job search and tailored CV states.",
+    "steps": [
+      "With a slow Find jobs response, navigate from the dashboard and verify the loader is visible while the navigation remains usable. Verify the page enters smoothly when the response completes.",
+      "At 320 px and desktop widths, check Find jobs, Tailored CV, and the preparation journey for horizontal overflow, stable hover targets, and visible keyboard focus. Repeat navigation with reduced motion.",
+      "Open Find jobs with no saved title, add and save a suggested title, then search and start preparing from a result.",
+      "Generate a tailored draft from a current CV comparison for a posting without recognized ATS keywords. Verify the draft identifies the exact CV source and survives reload.",
+      "Open Tailored CV when there is no relevant evidence and follow its recovery link back to the CV comparison.",
+      "From a saved tailored draft, continue to skill practice. If skill checks are unavailable for the role, use the visible action to return directly to the preparation resources."
+    ],
+    "passes": true
+  },
+  {
     "id": "navigate-role-preparation",
     "description": "A first-time candidate can follow one role from the homepage to a revised CV using the visible next and back actions.",
     "steps": [

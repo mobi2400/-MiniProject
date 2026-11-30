@@ -15,10 +15,17 @@ export default async function Offer({ params }: { params: Promise<{ id: string }
   const { id } = await params;
   const job = await readTargetJob(account, id);
   if (!job) notFound();
-  const required = await readTrainingRequirements(account, id, job.version);
-  const diagnostic = await readDiagnostic(account, id, job.version);
+  const [required, diagnostic, stage] = await Promise.all([
+    readTrainingRequirements(account, id, job.version),
+    readDiagnostic(account, id, job.version),
+    getStage(account, id),
+  ]);
   const unsupported = required.some(({ title }) => !hasCoverage(title));
-  const stage = await getStage(account, id);
+  const base = `/preparations/${id}`;
+  const browseResources = { href: `${base}/analysis#preparation-plan-heading`, label: "Review preparation resources" };
+  const next = unsupported || (stage.step >= 4 && required.length === 0)
+    ? browseResources
+    : diagnostic?.submittedAt ? { href: `${base}/reassessment`, label: "Continue skill checks" } : undefined;
 
   return (
     <main className="shell form-page preparation-page" id="main-content">
@@ -78,13 +85,12 @@ export default async function Offer({ params }: { params: Promise<{ id: string }
         </>
       ) : (
         <div className="empty-state">
-          <p>{copy.compareFirstPrompt}</p>
-          <Link className="button" href={`/preparations/${id}/analysis`}>Compare my CV</Link>
+          <p>{stage.step >= 4 ? "This comparison has no required skills to check. You can still review your CV gaps and preparation resources." : copy.compareFirstPrompt}</p>
+          {stage.step < 4 && <Link className="button" href={`${base}/analysis`}>Compare my CV</Link>}
         </div>
       )}
 
-      <PreparationActions previous={{ href: `/preparations/${id}/analysis`, label: "Back to CV match" }}
-        next={diagnostic?.submittedAt && !unsupported ? { href: `/preparations/${id}/reassessment`, label: "Continue skill checks" } : undefined} />
+      <PreparationActions previous={{ href: `${base}/analysis`, label: "Back to CV match" }} next={next} />
     </main>
   );
 }

@@ -1,21 +1,16 @@
 "use server";
 
 import { notFound, redirect } from "next/navigation";
-import { readCv } from "../../../../lib/cv";
-import { readKeywordConfirmations } from "../../../../lib/keyword-confirmations";
-import { readListingSnapshot, readTargetJob } from "../../../../lib/preparations";
 import { requireAccount } from "../../../../lib/session";
-import { buildTailoredEdits, saveTailoredDraft } from "../../../../lib/tailored-cv";
+import { readTailoringContext, saveTailoredDraft } from "../../../../lib/tailored-cv";
 
 export async function generateTailoredDraft(id: string) {
   const account = await requireAccount();
-  const job = await readTargetJob(account, id);
-  const cv = await readCv(account, id);
-  const listing = await readListingSnapshot(account, id);
-  if (!job || !listing) notFound();
+  const context = await readTailoringContext(account, id);
+  if (!context) notFound();
+  const { job, cv, edits } = context;
   if (!cv) redirect(`/preparations/${id}/setup`);
-  const confirmations = await readKeywordConfirmations(account, id, job.version);
-  const edits = buildTailoredEdits(job.description, cv.evidence, confirmations);
+  if (!edits.length) redirect(`/preparations/${id}/tailored-cv`);
   const saved = await saveTailoredDraft(account, id, job.version, cv.version, edits);
   if (!saved) {
     redirect(`/preparations/${id}/tailored-cv?changed=1`);
