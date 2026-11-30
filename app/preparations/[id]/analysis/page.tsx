@@ -80,7 +80,6 @@ export default async function Analysis({ params }: { params: Promise<{ id: strin
 
           <CompareForm key={`comparison:${id}:${job.version}:${cv.version}:${Boolean(report)}`} evidence={cv.evidence}
             report={report} save={saveComparison.bind(null, id, cv.version, job.version)}
-            compact={listing?.imported_by_url}
             suggest={comparisonConfig() ? suggestComparison.bind(null, id, cv.version, job.version) : undefined}
             suggestions={suggestRequirements(job.description)} />
         </>
