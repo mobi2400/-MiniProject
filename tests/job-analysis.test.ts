@@ -32,6 +32,17 @@ test("rejects unsupported scored requirements, fabricated CV quotes and duplicat
   for (const invalid of invalidItems) assert.equal(validateJobAnalysis(invalid, description, evidence), null);
 });
 
+test("resolves multiple or mismatched line references using the exact CV quote", () => {
+  const excerpts = [...evidence, { line: 4, section: "Skills", excerpt: "SQL and Excel" }];
+  const withCitation = (citation: string) => ({ ...output, items: [{ ...item, evidence: citation }] });
+  const report = validateJobAnalysis(withCitation("4, 2"), description, excerpts);
+  assert.equal(report?.items[0].evidence, "2");
+  assert.equal(report?.items[0].partial, true);
+  assert.equal(validateJobAnalysis(withCitation("4"), description, excerpts)?.items[0].evidence, "2");
+  assert.equal(validateJobAnalysis(withCitation("99, 2"), description, excerpts), null);
+  assert.equal(validateJobAnalysis(withCitation("4"), description, [...excerpts, { ...evidence[0], line: 6 }]), null);
+});
+
 test("keeps the scoreable report when optional posting details have unexpected fields", async () => {
   const source = output.responsibilities[0];
   const report = await requestImportedComparison({ apiKey: "fixture", model: "fixture" }, description, evidence, async () =>

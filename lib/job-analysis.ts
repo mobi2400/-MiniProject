@@ -25,14 +25,26 @@ function normalize(value: string) {
 export function validateJobAnalysis(value: unknown, description: string, evidence: CvEvidence[]): { items: Requirement[]; analysis: JobAnalysis } | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as Record<string, unknown>;
-  const items = validateRequirements(candidate.items, evidence.map(({ line }) => line));
-  if (!items || !Array.isArray(candidate.items)) return null;
+  if (!Array.isArray(candidate.items)) return null;
+  const evidenceByLine = new Map(evidence.map(({ line, excerpt }) => [String(line), excerpt]));
+  const citedItems = candidate.items.map((item) => {
+    const citation: unknown = item?.evidence;
+    if (typeof citation !== "string" || !/^\d+(?:,\s*\d+)*$/.test(citation)) return item;
+    const lines = citation.split(",").map((line) => line.trim());
+    if (!lines.every((line) => evidenceByLine.has(line))) return item;
+    const citedLine = lines.find((line) => sourceQuote(item.evidenceQuote, evidenceByLine.get(line) ?? "", 500));
+    if (citedLine) return { ...item, evidence: citedLine };
+    // Correct a mismatched line number only when the exact quote pinpoints one CV excerpt.
+    const matchingEvidence = evidence.filter(({ excerpt }) => sourceQuote(item.evidenceQuote, excerpt, 500));
+    return matchingEvidence.length === 1 ? { ...item, evidence: String(matchingEvidence[0].line) } : item;
+  });
+  const items = validateRequirements(citedItems, evidence.map(({ line }) => line));
+  if (!items) return null;
 
   const seen = new Set<string>();
-  const evidenceByLine = new Map(evidence.map(({ line, excerpt }) => [String(line), excerpt]));
   const details: JobAnalysis["details"] = [];
   for (const [index, item] of items.entries()) {
-    const { category, explanation, evidenceQuote } = candidate.items[index] as Record<string, unknown>;
+    const { category, explanation, evidenceQuote } = citedItems[index] as Record<string, unknown>;
     const key = normalize(item.title);
     const excerpt = evidenceByLine.get(item.evidence);
     if (!key || seen.has(key) || !sourceQuote(item.title, description) ||
