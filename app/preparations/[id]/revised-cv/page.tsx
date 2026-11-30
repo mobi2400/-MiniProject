@@ -42,15 +42,15 @@ export default async function RevisedCv({ params }: { params: Promise<{ id: stri
       ) : (
         <div style={{ marginBlock: "1.5rem", padding: "1rem", background: "#fdf8f8", border: "1px solid #eccbcb", borderRadius: "0.5rem" }}>
           <p style={{ margin: 0, color: "#a32a2a" }}>
-            To unlock your revised CV, you need two consecutive skill check scores of 75% or higher on SQL joins.
+            Complete the practice steps for this role to unlock your revised CV.
           </p>
           <p style={{ marginTop: "0.75rem" }}>
-            <Link className="button" href={`/preparations/${id}/reassessment`}>Go to skill checks</Link>
+            <Link className="button" href={`/preparations/${id}/offer`}>Go to skill practice</Link>
           </p>
         </div>
       )}
 
-      <PreparationActions previous={{ href: `/preparations/${id}/reassessment`, label: "Back to skill checks" }}
+      <PreparationActions previous={{ href: `/preparations/${id}/offer`, label: "Back to skill practice" }}
         next={{ href: `/dashboard?role=${encodeURIComponent(id)}`, label: "Return to dashboard" }} />
     </main>
   );

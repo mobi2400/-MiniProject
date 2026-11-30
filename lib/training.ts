@@ -1,7 +1,8 @@
 import { many, one } from "./db";
+import { createHash } from "node:crypto";
 import { readCv } from "./cv";
 import type { Requirement } from "./cv-fit";
-import { qualifyingAttempts, readinessThreshold } from "./training-bank";
+import { hasCoverage, qualifyingAttempts, readinessThreshold } from "./training-bank";
 
 type Question = { prompt: string; options: string[]; answer: number; feedback: string };
 
@@ -30,6 +31,32 @@ export function hasReadiness(attempts: { score: number | null }[]) {
     latest.length === qualifyingAttempts &&
     latest.every(({ score }) => score !== null && score >= readinessThreshold)
   );
+}
+
+export function practiceProgress(
+  required: Pick<Requirement, "id" | "title">[],
+  practiced: number[],
+  attempts: { score: number | null }[],
+) {
+  const selfGuided = required.filter(({ title }) => !hasCoverage(title));
+  const remaining = selfGuided.filter(({ id }) => !practiced.includes(id)).length;
+  const hasChecks = selfGuided.length < required.length;
+  return {
+    remaining,
+    hasChecks,
+    ready: required.length > 0 && remaining === 0 && (!hasChecks || hasReadiness(attempts)),
+  };
+}
+
+export function practiceComparisonRevision(itemsJson: string) {
+  return createHash("sha256").update(itemsJson).digest("hex");
+}
+
+export async function readPracticeComparison(account: string, id: string, cvVersion: number, jobVersion: number) {
+  return one<{ items_json: string; practiced_requirement_ids: number[] }>(`
+    SELECT c.items_json, c.practiced_requirement_ids FROM cv_comparisons c JOIN preparations p ON p.id = c.preparation_id
+    WHERE p.account_id = $1 AND p.id = $2 AND c.cv_version = $3 AND c.job_version = $4
+  `, [account, id, cvVersion, jobVersion]);
 }
 
 export async function readTrainingRequirements(account: string, id: string, jobVersion: number) {

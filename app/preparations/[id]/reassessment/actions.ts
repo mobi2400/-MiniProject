@@ -14,7 +14,7 @@ export async function startReassessment(id: string, expectedCount: number) {
   const diag = await readDiagnostic(account, id, job.version);
   if (!diag?.submittedAt) redirect(`/preparations/${id}/offer`);
   const required = await readTrainingRequirements(account, id, job.version);
-  if (!required.length || required.some(({ title }) => !hasCoverage(title))) redirect(`/preparations/${id}/offer`);
+  if (!required.some(({ title }) => hasCoverage(title))) redirect(`/preparations/${id}/offer`);
 
   await tx(async (client) => {
     await client.query(

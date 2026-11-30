@@ -102,7 +102,10 @@ async function persistComparison(
       AND $1 = (SELECT MAX(version) FROM cv_versions WHERE preparation_id = p.id)
       AND $2 = (SELECT MAX(version) FROM target_job_versions WHERE preparation_id = p.id)
     ON CONFLICT (preparation_id, cv_version, job_version)
-    DO UPDATE SET items_json = excluded.items_json, score = excluded.score, analysis_json = excluded.analysis_json WHERE $7
+    DO UPDATE SET items_json = excluded.items_json, score = excluded.score, analysis_json = excluded.analysis_json,
+      practiced_requirement_ids = CASE WHEN cv_comparisons.items_json::jsonb = excluded.items_json::jsonb
+        THEN cv_comparisons.practiced_requirement_ids ELSE '{}' END
+    WHERE $7
     `,
     [cvVersion, jobVersion, JSON.stringify(items), score, id, account, overwrite, analysis ? JSON.stringify(analysis) : null],
   );

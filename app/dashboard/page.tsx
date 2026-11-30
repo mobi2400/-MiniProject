@@ -15,6 +15,7 @@ type DashboardPreparation = {
   cv_version: number | null;
   score: number | null;
   items_json: string | null;
+  practiced_requirement_ids: number[] | null;
   diagnostic_submitted_at: number | null;
   diagnostic_score: number | null;
   attempts: { sequence: number; score: number | null }[];
@@ -44,7 +45,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     [accountId],
   ), many<DashboardPreparation>(
     `
-    SELECT p.id, j.title, s.company, cv.version AS cv_version, c.items_json, c.score,
+    SELECT p.id, j.title, s.company, cv.version AS cv_version, c.items_json, c.score, c.practiced_requirement_ids,
       d.submitted_at AS diagnostic_submitted_at, d.score AS diagnostic_score,
       COALESCE(a.attempts, '[]'::json) AS attempts
     FROM preparations p
@@ -72,7 +73,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     const scored = prep.attempts.filter(({ score }) => score !== null);
     const diagnosticSubmitted = Boolean(prep.diagnostic_submitted_at);
     const stage = resolveJourneyStage(prep.id, {
-      hasJob: true, hasCv: prep.cv_version !== null, required, diagnosticSubmitted, attempts: prep.attempts,
+      hasJob: true, hasCv: prep.cv_version !== null, required, practiced: prep.practiced_requirement_ids ?? [],
+      diagnosticSubmitted, attempts: prep.attempts,
     });
     return { prep, required: required ?? [], scored, stage, score: prep.score, diagnosticSubmitted,
       answered: scored.length + Number(diagnosticSubmitted) };
@@ -174,7 +176,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       <li key={item.id}>
                         <span>{skillLabel(item.title)}</span>
                         <span className={`badge ${hasCoverage(item.title) ? "badge-ok" : "badge-warn"}`}>
-                          {hasCoverage(item.title) ? "Practice available" : "No practice yet"}
+                          {hasCoverage(item.title) ? "Practice available" :
+                            selected.prep.practiced_requirement_ids?.includes(item.id) ? "Self-reported practice" : "Self-guided practice"}
                         </span>
                       </li>
                     ))}
@@ -194,7 +197,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     ))}
                   </ul>
                 ) : <p className="candidate-panel-empty">Your completed skill checks will appear here.</p>}
-                {selected.stage.step < 5 && <p className="candidate-panel-empty">Two correct checks in a row unlock your revised CV for supported skills.</p>}
+                {selected.stage.step < 5 && <p className="candidate-panel-empty">Complete this role’s practice steps to unlock your revised CV.</p>}
               </section>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { readTargetJob } from "../../../../lib/preparations";
 import { requireAccount } from "../../../../lib/session";
-import { readDiagnostic, readReassessments } from "../../../../lib/training";
+import { hasReadiness, readDiagnostic, readReassessments } from "../../../../lib/training";
 import { sqlJoinQuestions, qualifyingAttempts } from "../../../../lib/training-bank";
 import { getStage } from "../../../../lib/journey";
 import { JourneyBar, PreparationActions } from "../../../../components/JourneyBar";
@@ -19,6 +19,7 @@ export default async function Reassessment({ params }: { params: Promise<{ id: s
   const latest = attempts.at(-1);
   const stage = await getStage(account, id);
   const ready = stage.step === 5;
+  const passedChecks = hasReadiness(attempts);
 
   // Count current consecutive passing scores
   let consecutivePassing = 0;
@@ -60,8 +61,8 @@ export default async function Reassessment({ params }: { params: Promise<{ id: s
             <p style={{ fontSize: "1.2rem", fontWeight: 700, margin: "0 0 0.5rem" }}>Score: {latest.score}%</p>
             <p style={{ margin: 0 }}>{latest.question.feedback}</p>
           </section>}
-          {ready ? <section className="fields">
-            <p role="status" style={{ fontWeight: 700, color: "#2b7a3d" }}>{copy.readinessMet}</p>
+          {passedChecks ? <section className="fields">
+            <p role="status" style={{ fontWeight: 700, color: "#2b7a3d" }}>{ready ? copy.readinessMet : "Skill checks complete. Mark the remaining self-guided practice to unlock your revised CV."}</p>
           </section> :
             attempts.length >= sqlJoinQuestions.length - 1 ? <p>Fresh questions are unavailable for this role. Your saved results remain accessible.</p> :
               <form className="fields" action={startReassessment.bind(null, id, attempts.length)}>
@@ -71,7 +72,8 @@ export default async function Reassessment({ params }: { params: Promise<{ id: s
       )}
 
       <PreparationActions previous={{ href: `/preparations/${id}/diagnostic`, label: "Back to starting check" }}
-        next={stage.step === 5 ? { href: `/preparations/${id}/revised-cv`, label: "Review revised CV" } : undefined} />
+        next={ready ? { href: `/preparations/${id}/revised-cv`, label: "Review revised CV" }
+          : passedChecks ? { href: `/preparations/${id}/offer`, label: "Finish self-guided practice" } : undefined} />
     </main>
   );
 }

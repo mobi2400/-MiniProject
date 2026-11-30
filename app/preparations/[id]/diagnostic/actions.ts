@@ -12,7 +12,7 @@ export async function startDiagnostic(id: string) {
   const job = await readTargetJob(account, id);
   if (!job) notFound();
   const required = await readTrainingRequirements(account, id, job.version);
-  if (!required.length || required.some(({ title }) => !hasCoverage(title))) redirect(`/preparations/${id}/offer`);
+  if (!required.some(({ title }) => hasCoverage(title))) redirect(`/preparations/${id}/offer`);
   await run(
     `
     INSERT INTO diagnostic_attempts (preparation_id, job_version, question_json)

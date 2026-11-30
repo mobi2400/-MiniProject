@@ -1,9 +1,7 @@
 import { readTargetJob } from "./preparations";
 import { readCv } from "./cv";
 import type { Requirement } from "./cv-fit";
-import { one } from "./db";
-import { hasReadiness, readDiagnostic, readReassessments } from "./training";
-import { hasCoverage } from "./training-bank";
+import { hasReadiness, practiceProgress, readDiagnostic, readPracticeComparison, readReassessments } from "./training";
 
 export type JourneyStage = {
   step: number; // 1 to 5
@@ -30,12 +28,13 @@ export const STAGES = [
 export function resolveJourneyStage(preparationId: string, progress: {
   hasJob: boolean;
   hasCv: boolean;
-  required: Pick<Requirement, "title">[] | null;
+  required: Pick<Requirement, "id" | "title">[] | null;
+  practiced: number[];
   diagnosticSubmitted: boolean;
   attempts: { score: number | null }[];
 }): JourneyStage {
   const base = `/preparations/${preparationId}`;
-  const { hasJob, hasCv, required, diagnosticSubmitted, attempts } = progress;
+  const { hasJob, hasCv, required, practiced, diagnosticSubmitted, attempts } = progress;
 
   if (!hasJob) {
     return {
@@ -63,19 +62,18 @@ export function resolveJourneyStage(preparationId: string, progress: {
     };
   }
 
-  const covered = required.length > 0 && required.every(({ title }) => hasCoverage(title));
-  const ready = covered && hasReadiness(attempts);
+  const { ready, hasChecks } = practiceProgress(required, practiced, attempts);
 
   if (ready) {
     return {
       step: 5,
       name: "Revised CV",
       nextAction: { label: "Download revised CV", href: `${base}/revised-cv` },
-      backAction: { label: "Back to skill check", href: `${base}/reassessment` },
+      backAction: { label: "Back to skill practice", href: `${base}/offer` },
     };
   }
 
-  if (diagnosticSubmitted) {
+  if (hasChecks && diagnosticSubmitted && !hasReadiness(attempts)) {
     return {
       step: 4,
       name: "Skill practice",
@@ -97,13 +95,10 @@ export function resolveJourneyStage(preparationId: string, progress: {
 
 export async function getStage(accountId: string, preparationId: string): Promise<JourneyStage> {
   const [job, cv] = await Promise.all([readTargetJob(accountId, preparationId), readCv(accountId, preparationId)]);
-  const progress = { hasJob: Boolean(job), hasCv: Boolean(cv), required: null, diagnosticSubmitted: false, attempts: [] };
+  const progress = { hasJob: Boolean(job), hasCv: Boolean(cv), required: null, practiced: [], diagnosticSubmitted: false, attempts: [] };
   if (!job || !cv) return resolveJourneyStage(preparationId, progress);
 
-  const comparison = await one<{ items_json: string }>(
-    `SELECT items_json FROM cv_comparisons WHERE preparation_id = $1 AND cv_version = $2 AND job_version = $3`,
-    [preparationId, cv.version, job.version],
-  );
+  const comparison = await readPracticeComparison(accountId, preparationId, cv.version, job.version);
   if (!comparison) return resolveJourneyStage(preparationId, progress);
 
   const [diagnostic, attempts] = await Promise.all([
@@ -113,6 +108,7 @@ export async function getStage(accountId: string, preparationId: string): Promis
   return resolveJourneyStage(preparationId, {
     ...progress,
     required: (JSON.parse(comparison.items_json) as Requirement[]).filter(({ required }) => required),
+    practiced: comparison.practiced_requirement_ids,
     diagnosticSubmitted: Boolean(diagnostic?.submittedAt),
     attempts,
   });

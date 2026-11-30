@@ -3,27 +3,19 @@ import type { Requirement } from "./cv-fit";
 import type { CvFormat } from "./cv-extract";
 import { one } from "./db";
 import { readTargetJob } from "./preparations";
-import { hasReadiness, readReassessments } from "./training";
-import { hasCoverage } from "./training-bank";
+import { practiceProgress, readPracticeComparison, readReassessments } from "./training";
 
 export async function readCvRevision(account: string, id: string) {
-  const job = await readTargetJob(account, id);
-  const cv = await readCv(account, id);
+  const [job, cv] = await Promise.all([readTargetJob(account, id), readCv(account, id)]);
   if (!job || !cv) return null;
-  const reassessments = await readReassessments(account, id, job.version);
-  if (!hasReadiness(reassessments)) return null;
-
-  const report = await one<{ items_json: string }>(
-    `
-    SELECT items_json FROM cv_comparisons c JOIN preparations p ON p.id = c.preparation_id
-    WHERE p.account_id = $1 AND p.id = $2 AND c.cv_version = $3 AND c.job_version = $4
-    `,
-    [account, id, cv.version, job.version],
-  );
+  const [report, reassessments] = await Promise.all([
+    readPracticeComparison(account, id, cv.version, job.version),
+    readReassessments(account, id, job.version),
+  ]);
   if (!report) return null;
   const requirements = JSON.parse(report.items_json) as Requirement[];
   const required = requirements.filter((item) => item.required);
-  if (!required.length || required.some(({ title }) => !hasCoverage(title))) return null;
+  if (!practiceProgress(required, report.practiced_requirement_ids, reassessments).ready) return null;
   const edits = cv.evidence.flatMap((source) => {
     const matches = requirements.filter((item) => item.evidence === String(source.line));
     return matches.length ? [{ ...source, requirements: matches.map(({ title }) => title) }] : [];

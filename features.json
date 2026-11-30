@@ -1,5 +1,16 @@
 [
   {
+    "id": "record-self-guided-practice",
+    "description": "Candidates can record self-guided practice for required skills that have no built-in checks and advance to Revised CV.",
+    "steps": [
+      "Open Skill practice for a saved match with an unsupported requirement. Verify Review revised CV is locked until the candidate marks the requirement as practiced.",
+      "Mark the requirement as practiced, reload, and verify the self-reported status persists. Follow Review revised CV and download highlights backed by the uploaded CV.",
+      "Undo practice or upload a replacement CV and recalculate the match. Verify the affected requirements need to be marked again.",
+      "Verify that roles with built-in checks still require the passing scores, including roles that also have self-guided practice."
+    ],
+    "passes": true
+  },
+  {
     "id": "polish-workspace-navigation-and-recovery",
     "description": "CareerPilot gives immediate feedback during navigation, keeps controls stable, and helps candidates recover from empty job search and tailored CV states.",
     "steps": [

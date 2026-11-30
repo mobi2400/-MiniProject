@@ -31,7 +31,6 @@ export const copy = {
   practiceFreeDuringPilot: "Practice is free during the pilot.",
   missingSkillPractice: (skill: string) => `We don't have practice for ${skill} yet. You can still use the other steps.`,
   roleCoverage: "Practice available",
-  someSkillsNoPractice: "Some skills don't have practice yet. You can still complete the other steps.",
   practiceHowItWorks: "How practice works",
 
   // Readiness & status
@@ -41,5 +40,5 @@ export const copy = {
 
   // Revised CV
   revisedCvHeading: "Review your revised CV",
-  revisedCvIntro: "These are the experience lines we suggest highlighting, based on your skill checks.",
+  revisedCvIntro: "Choose the experience lines from your CV that you want to highlight for this role.",
 } as const;

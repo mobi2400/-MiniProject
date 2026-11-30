@@ -44,7 +44,7 @@ try {
   await page.getByRole("link", { name: "Add your first job" }).click();
   await page.waitForURL("**/preparations/new");
   await page.getByRole("textbox", { name: /^Role title/u }).fill("Reporting Analyst Intern");
-  await page.getByRole("textbox", { name: /^Job description/u }).fill("Requirements\nSQL joins");
+  await page.getByRole("textbox", { name: /^Job description/u }).fill("Requirements\nSQL joins\nWrite meeting summaries");
   await page.getByRole("button", { name: "Save job and continue" }).click();
   await page.waitForURL("**/setup");
   const setup = page.url();
@@ -67,8 +67,12 @@ try {
   const requirement = page.getByRole("group", { name: "Requirement 1" });
   await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill("SQL joins");
   await requirement.getByLabel("Experience from your CV").selectOption("2");
+  await page.getByText("Add a requirement not listed", { exact: true }).click();
+  await page.getByRole("button", { name: /Add another requirement/u }).click();
+  await page.getByRole("group", { name: "Requirement 2" }).getByRole("textbox", { name: "Requirement", exact: true })
+    .fill("Write meeting summaries");
   await page.getByRole("button", { name: "Compare CV", exact: true }).click();
-  await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
+  await page.getByRole("heading", { name: /matches this job: 50%/u }).waitFor();
   await actions.getByRole("link", { name: "View practice plan" }).waitFor();
   await capture(page, "match-desktop");
   await actions.getByRole("link", { name: "View practice plan" }).click();
@@ -91,6 +95,10 @@ try {
   await page.getByRole("button", { name: "Start another skill check" }).click();
   await page.getByRole("radio", { name: "In the LEFT JOIN ON condition", exact: true }).check();
   await page.getByRole("button", { name: "Submit skill check" }).click();
+  await actions.getByRole("link", { name: "Finish self-guided practice" }).click();
+  await page.waitForURL("**/offer");
+  assert.equal(await actions.getByRole("link", { name: "Review revised CV" }).count(), 0);
+  await page.getByRole("button", { name: "Mark as practiced: Write meeting summaries" }).click();
   await actions.getByRole("link", { name: "Review revised CV" }).click();
   await page.waitForURL("**/revised-cv");
   await page.getByRole("heading", { name: "Review your revised CV" }).waitFor();
@@ -111,7 +119,7 @@ try {
   assert.equal(await page.getByRole("checkbox", { name: /confirm that I want to delete/u }).isChecked(), false);
   await page.getByRole("link", { name: "Cancel", exact: true }).click();
   await page.waitForURL(setup);
-  console.log("PASS landing, mobile account entry, ordered preparation navigation, skill checks, revised CV download, and return to dashboard");
+  console.log("PASS landing, mobile account entry, mixed built-in and self-guided practice, revised CV download, and return to dashboard");
 } finally {
   await browser.close();
 }

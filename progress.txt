@@ -487,3 +487,7 @@ commands or commit references when they help someone reproduce the result.
 2026-11-30 | Import the Naukri Cisco AI Engineer posting
 - Tavily successfully retrieved the exact public posting, but the parser rejected the employer's “Your Impact” heading. The importer now accepts that section inside Naukri's job description, captures the linked employer and location, and excludes portal controls and related listings.
 - Added parser and browser regression coverage. Passed 54 tests, lint, type checking, and the production build. The live Naukri import worked in local Chrome and reopened the same preparation when submitted again. Deployment remains unverified.
+
+2026-11-30 | Record self-guided practice and unlock Revised CV
+- Added Mark as practiced and Undo for current required items without built-in checks. Progress is self-reported, scoped to the current CV and job comparison, and reset when comparison items change. Rows with built-in checks retain the passing-score requirement. The revised CV uses only selected résumé evidence.
+- Added migration 0007 and applied it to disposable PostgreSQL for verification. Passed all 55 automated tests, lint, type checking, the production build, and local Chrome journeys covering persistence, mixed practice, revised CV download, undo, a replacement CV, and the dashboard. The deployment database requires migration 0007 before publishing this build.

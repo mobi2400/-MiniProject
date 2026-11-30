@@ -183,6 +183,7 @@ html { scroll-behavior: auto; scrollbar-gutter: stable; }
 .preparation-draft-list > li { padding: .55rem 0; }
 .preparation-draft-list > li + li { border-top: 1px solid var(--line); }
 .preparation-question, .preparation-feedback { max-width: 54rem; }
+.practice-row-actions { flex-shrink: 0; }
 .preparation-question fieldset { padding: .75rem; border-color: var(--line); border-radius: .6rem; }
 .preparation-question legend { font-weight: 800; }
 .comparison-output { display: grid; gap: 1rem; margin-block: 1rem; }
@@ -230,6 +231,7 @@ html { scroll-behavior: auto; scrollbar-gutter: stable; }
 }
 
 @media (max-width: 640px) {
+  .practice-row-actions { flex-shrink: 1; }
   .preparation-split { grid-template-columns: minmax(0, 1fr); }
   .tailored-grid { grid-template: "controls" auto "result" auto / minmax(0, 1fr); }
   .preparation-page .journey-step > :is(a, .journey-static) { justify-content: center; padding: .3rem; }
