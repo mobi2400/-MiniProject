@@ -14,12 +14,23 @@ export function db(): Pool {
     throw new Error("DATABASE_URL environment variable is missing.");
   }
 
+  const parsedUrl = new URL(connectionString);
+  const sslMode = parsedUrl.searchParams.get("sslmode");
+  const needsSsl =
+    sslMode === "require" ||
+    sslMode === "prefer" ||
+    sslMode === "verify-ca" ||
+    sslMode === "verify-full" ||
+    parsedUrl.hostname.endsWith(".neon.tech");
+
+  parsedUrl.searchParams.delete("sslmode");
+
   pool = new Pool({
-    connectionString,
+    connectionString: parsedUrl.toString(),
     max: 5,
     idleTimeoutMillis: 10000,
     connectionTimeoutMillis: 5000,
-    ssl: connectionString.includes("sslmode=require") ? { rejectUnauthorized: false } : undefined,
+    ssl: needsSsl ? { rejectUnauthorized: true } : undefined,
   });
 
   return pool;
