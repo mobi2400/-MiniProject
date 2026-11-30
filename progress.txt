@@ -430,3 +430,11 @@ commands or commit references when they help someone reproduce the result.
 - Added a controlled Tavily response to the browser suite. The portal check uploads a synthetic CV, observes the automatic report, recomputes the score from the saved requirement classifications, and verifies the score after refresh.
 - Added a configurable public posting mode to the same browser runner for live provider verification. Ran this mode with the fixture to exercise the test itself. Real OpenAI and Tavily configuration is still unavailable locally, so live provider acceptance remains open.
 - The full Chrome suite, all 43 unit and PostgreSQL integration tests, lint, TypeScript, and the production build passed.
+
+2026-11-30 | Groq comparison migration, single-teal UI palette, and Google Sign-In prep
+- Switched AI comparison in lib/ai-comparison.ts from OpenAI Responses API to Groq Chat Completions (https://api.groq.com/openai/v1/chat/completions) using GROQ_API_KEY and GROQ_COMPARISON_MODEL with JSON object output and prompt-injection data framing; renamed requestImportedComparison to requestComparison.
+- Unified UI accent styling to a single teal family while preserving error red; added OAuth 2.0 with PKCE Google Sign-In support and migration 0004_google_sign_in.sql (nullable password_hash, unique google_sub, auto-linking disabled).
+- Resolved a stuck git am state (cleaned .git/rebase-apply) and committed test fixes in tests/job-analysis.test.ts (commit a45377d: requestComparison import, Groq chat/completions payload/response assertions, and direct items array indexing).
+- Fixed requestComparison destructuring in app/preparations/[id]/analysis/actions.ts (analyzeImportedJob) and noted removing the obsolete compact prop on CompareForm in app/preparations/[id]/analysis/page.tsx.
+- Ran npm test (49 tests: 32 unit/extraction/analysis/job-URL/scoring/skill tests passed; 17 DB/Tavily integration tests require TEST_DATABASE_URL and ALLOW_REMOTE_TEST_DB=1 when targeting a remote Neon host).
+- Next: finish saving app/preparations/[id]/analysis/page.tsx, run npm run build, npx tsc --noEmit, npm run lint, and execute integration tests against a dedicated test/branch database with ALLOW_REMOTE_TEST_DB=1.
