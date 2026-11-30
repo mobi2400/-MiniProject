@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { one } from "../../../lib/db";
 import { readCv } from "../../../lib/cv";
-import { reserveJobIntelligenceRequest } from "../../../lib/job-intelligence-usage";
+import { reserveJobImport } from "../../../lib/job-intelligence-usage";
 import { identifyJobSource, importJobPosting } from "../../../lib/job-url-import";
 import { parseJobUrl } from "../../../lib/job-url";
 import { createPreparation, readTargetJob } from "../../../lib/preparations";
@@ -28,7 +28,7 @@ export async function submitJobUrl(_: { error: string; url: string }, data: Form
   let hasCv = false;
   try {
     if (!(await readTargetJob(accountId, id))) {
-      if (!(await reserveJobIntelligenceRequest(accountId, "import"))) {
+      if (!(await reserveJobImport(accountId))) {
         return { error: "You’ve reached today’s job import limit. You can still paste the description below.", url: url.href };
       }
       const posting = await importJobPosting(url);

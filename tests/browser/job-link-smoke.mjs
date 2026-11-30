@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import pg from "pg";
 
 const loadTestTool = createRequire(resolve(process.env.CAREERPILOT_TEST_TOOLS ?? ".", "package.json"));
 const { chromium } = loadTestTool("playwright-core");
@@ -14,14 +15,32 @@ const posting = "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/123";
 const cv = { name: "example-cv.txt", mimeType: "text/plain", buffer: Buffer.from("Experience\nBuilt SQL reports for the operations team.\nSkills\nData quality checks\n") };
 
 async function register(page, label) {
+  const email = `${label.toLowerCase()}-${scope}@example.test`;
   await page.goto(`${origin}/account?mode=register`);
-  await page.getByLabel("Email").fill(`${label}-${scope}@example.test`);
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("browser-test-only-password");
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.waitForURL("**/profile");
   await page.getByLabel("Name", { exact: true }).fill(label);
   await page.getByRole("button", { name: "Save profile" }).click();
   await page.getByText("Profile saved.").waitFor();
+  return email;
+}
+
+async function seedOldComparisonLimit(connectionString, email) {
+  const database = new URL(connectionString);
+  assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(database.hostname), "Use a local browser test database");
+  const client = new pg.Client({ connectionString });
+  await client.connect();
+  try {
+    const result = await client.query(`
+      INSERT INTO job_intelligence_usage (account_id, day, operation, requests)
+      SELECT id, (NOW() AT TIME ZONE 'UTC')::date, 'compare', 20 FROM accounts WHERE email = $1
+    `, [email]);
+    assert.equal(result.rowCount, 1);
+  } finally {
+    await client.end();
+  }
 }
 
 async function importLink(page, url) {
@@ -76,13 +95,15 @@ async function verifyProviderReport(page, postingUrl) {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     page.setDefaultTimeout(25000);
-    await register(page, "Candidate");
+    const email = await register(page, "Candidate");
     const livePosting = process.env.CAREERPILOT_E2E_LIVE_JOB_URL;
     if (livePosting) {
       await verifyProviderReport(page, livePosting);
       console.log("PASS configured posting import, automatic score, CV evidence and report persistence");
       return;
     }
+    const testDatabase = process.env.CAREERPILOT_E2E_DATABASE_URL;
+    if (testDatabase) await seedOldComparisonLimit(testDatabase, email);
     await importLink(page, posting);
     await page.waitForURL("**/setup");
     await page.getByRole("heading", { name: "Junior Data Analyst", exact: true }).waitFor();
@@ -94,6 +115,7 @@ async function verifyProviderReport(page, postingUrl) {
     await page.waitForURL("**/analysis");
     await page.getByText("Comparing your CV with the job posting…").waitFor();
     await assertReport(page);
+    if (testDatabase) console.log("PASS automatic CV comparison with 20 historical attempts recorded today");
     await page.getByText("Employer responsibilities and suggested topics").click();
     await page.getByText("Explain a report to a nontechnical audience").waitFor();
     await page.getByText("Explore a possible score improvement").click();

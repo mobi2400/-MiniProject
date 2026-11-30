@@ -8,7 +8,7 @@ import { readCvSource } from "../lib/cv-revision";
 import { saveKeywordConfirmation, readKeywordConfirmations } from "../lib/keyword-confirmations";
 import { saveTailoredDraft, readTailoredDraft } from "../lib/tailored-cv";
 import { hasReadiness, readReassessments } from "../lib/training";
-import { reserveJobIntelligenceRequest } from "../lib/job-intelligence-usage";
+import { reserveJobImport } from "../lib/job-intelligence-usage";
 
 describe("Database Integration Tests", () => {
   beforeEach(async () => {
@@ -121,13 +121,12 @@ describe("Database Integration Tests", () => {
     ))?.description, "Original description");
   });
 
-  test("Job intelligence quotas are isolated and enforced under concurrent requests", async () => {
+  test("Job import quotas are isolated and enforced under concurrent requests", async () => {
     await createTestAccount("owner", "owner@example.com");
     await createTestAccount("other", "other@example.com");
-    const used = await Promise.all(Array.from({ length: 23 }, () => reserveJobIntelligenceRequest("owner", "import")));
+    const used = await Promise.all(Array.from({ length: 23 }, () => reserveJobImport("owner")));
     assert.equal(used.filter(Boolean).length, 20);
-    assert.equal(await reserveJobIntelligenceRequest("owner", "compare"), true);
-    assert.equal(await reserveJobIntelligenceRequest("other", "import"), true);
+    assert.equal(await reserveJobImport("other"), true);
   });
 
   test("3. Comparison guard: saveComparison SQL inserts only when cv and job are latest", async () => {

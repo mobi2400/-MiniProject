@@ -5,7 +5,6 @@ import { comparisonConfig, requestComparison, requestImportedComparison } from "
 import { readCv } from "../../../../lib/cv";
 import { calculateCvFit, validateRequirements } from "../../../../lib/cv-fit";
 import { one, run } from "../../../../lib/db";
-import { reserveJobIntelligenceRequest } from "../../../../lib/job-intelligence-usage";
 import type { JobAnalysis } from "../../../../lib/job-analysis";
 import { readListingSnapshot, readTargetJob } from "../../../../lib/preparations";
 import { requireAccount } from "../../../../lib/session";
@@ -54,9 +53,6 @@ export async function analyzeImportedJob(id: string, cvVersion: number, jobVersi
   const config = comparisonConfig();
   if (!config) return { error: "AI comparison is unavailable. You can still compare the CV manually." };
   try {
-    if (!(await reserveJobIntelligenceRequest(account, "compare"))) {
-      return { error: "You’ve reached today’s automatic comparison limit. You can still compare your CV manually." };
-    }
     const { items, analysis } = await requestImportedComparison(config, job.description, cv.evidence);
     const result = await persistComparison(id, cvVersion, jobVersion, items, false, analysis);
     return "error" in result ? { error: result.error } : {};
