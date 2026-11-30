@@ -82,6 +82,27 @@ test("only submits recognized posting URLs and discards ambiguous or mismatched 
   assert.equal(await importJobPosting(parseJobUrl("https://www.linkedin.com.other.com/jobs/view/1234")!, unexpectedFetch, "fixture-key"), null);
 });
 
+test("imports a Naukri job description with Your Impact and preserves the posting metadata", async () => {
+  const canonical = "https://www.naukri.com/job-listings-ai-engineer-example-bengaluru-251126502563";
+  const content = [
+    "# AI Engineer", "[Example](https://www.naukri.com/example-jobs-careers-59823)",
+    "[Bengaluru](https://www.naukri.com/jobs-in-bangalore)", "Continue with Google",
+    "## Job description", "### Your Impact", "Build reporting tools with the operations team and present the results to stakeholders.",
+    "### Minimum Qualifications", "Write production SQL joins and document how each report handles missing values.",
+    "Role: [Engineer](https://www.naukri.com/engineer-jobs)", "UG: Any Graduate",
+    "## About company", "Company footer.", "## Similar jobs", "### Another employer",
+  ].join("\n\n");
+  const extract = (raw_content: string) => async () => Response.json({ results: [{ url: canonical, raw_content }] });
+  const result = await importJobPosting(new URL(`${canonical}?src=search`), extract(content), "fixture-key");
+  assert.equal(result?.title, "AI Engineer");
+  assert.equal(result?.company, "Example");
+  assert.equal(result?.location, "Bengaluru");
+  assert.equal(result?.url, canonical);
+  assert.match(result?.description ?? "", /Your Impact[\s\S]+Minimum Qualifications/u);
+  assert.doesNotMatch(result?.description ?? "", /Continue with Google|Any Graduate|Another employer/u);
+  assert.equal(await importJobPosting(new URL(canonical), extract(content.replace("Minimum Qualifications", "Disclaimer")), "fixture-key"), null);
+});
+
 test("accepts one company-site JobPosting and rejects a directory, duplicate, or mismatched posting", () => {
   const url = new URL("https://careers.example.com/jobs/data-analyst?utm_source=jobs&utm_medium=web");
   const canonical = new URL(companyJobUrl(url)!);

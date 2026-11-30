@@ -483,3 +483,7 @@ commands or commit references when they help someone reproduce the result.
 2026-11-30 | Explain Groq rate and request-size failures
 - Replayed the SecurityScorecard posting with fictional CV excerpts. Groq returned HTTP 429 when consecutive requests hit its token rate window and HTTP 413 on a separate request. A later synthetic request for the same posting passed.
 - Both automatic and suggested comparisons now distinguish provider rate limits, including the supplied retry time, and request-size rejections from the generic failure. Passed all 53 tests, lint, type checking, the production build, and local Chrome checks with simulated provider limits. The exact Vercel request and its provider response remain unverified.
+
+2026-11-30 | Import the Naukri Cisco AI Engineer posting
+- Tavily successfully retrieved the exact public posting, but the parser rejected the employer's “Your Impact” heading. The importer now accepts that section inside Naukri's job description, captures the linked employer and location, and excludes portal controls and related listings.
+- Added parser and browser regression coverage. Passed 54 tests, lint, type checking, and the production build. The live Naukri import worked in local Chrome and reopened the same preparation when submitted again. Deployment remains unverified.

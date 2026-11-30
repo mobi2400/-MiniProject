@@ -255,6 +255,16 @@ async function verifyProviderReport(page, postingUrl) {
     assert.equal(await other.getByRole("heading", { name: "Corrected Data Analyst" }).count(), 0);
     console.log("PASS cross-account report access rejected");
 
+    const naukri = "https://www.naukri.com/job-listings-ai-engineer-example-bengaluru-251126502563";
+    await importLink(other, `${naukri}?src=search`);
+    await other.waitForURL("**/setup");
+    await other.getByRole("heading", { name: "AI Engineer", exact: true }).waitFor();
+    await other.getByText(/Example Analytics · Bengaluru/u).waitFor();
+    await other.getByRole("paragraph").filter({ hasText: /explain aggregate metrics to stakeholders/u }).waitFor();
+    assert.equal(await other.getByRole("link", { name: "Original posting" }).getAttribute("href"), naukri);
+    assert.equal(await other.getByText(/A different job/u).count(), 0);
+    console.log("PASS Naukri posting import with Your Impact and minimum qualifications");
+
     await verifyProviderReport(other, "https://www.linkedin.com/jobs/view/reporting-analyst-9876543210?trk=fixture");
     await other.getByRole("heading", { name: "Portal Reporting Analyst", exact: true }).waitFor();
     await assertReport(other);

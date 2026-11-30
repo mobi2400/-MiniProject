@@ -88,6 +88,7 @@
     "steps": [
       "Open Add a job, paste a supported individual posting URL, and select Analyze this job.",
       "Verify the preparation displays the extracted title, company, available location, description and source link. Refresh and submit the same URL again to verify it opens the same preparation.",
+      "Import a public Naukri posting whose Job description uses Your Impact and Minimum Qualifications. Verify the role, company, location and description are saved without unrelated job listings.",
       "Submit a search page, blocked or incomplete posting, or unsafe URL and verify the error and manual job description entry remain available.",
       "After a public posting fails to import, paste its description and verify it can continue to the same CV analysis flow."
     ],

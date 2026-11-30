@@ -27,6 +27,16 @@ globalThis.fetch = (input, options) => {
     const posting = "https://www.linkedin.com/jobs/view/reporting-analyst-9876543210";
     return (async () => {
       const { urls } = JSON.parse(options?.body ?? await input.clone().text());
+      const naukri = "https://www.naukri.com/job-listings-ai-engineer-example-bengaluru-251126502563";
+      if (urls.length === 1 && urls[0] === naukri) {
+        return Response.json({ results: [{ url: naukri, raw_content: [
+          "# AI Engineer", "[Example Analytics](https://www.naukri.com/example-jobs-careers-59823)",
+          "[Bengaluru](https://www.naukri.com/jobs-in-bangalore)", "## Job description", "### Your Impact",
+          "Build dashboards, review datasets, and present findings to the operations and product teams.",
+          "### Minimum Qualifications", "Write SQL joins, verify source data, and explain aggregate metrics to stakeholders.",
+          "## About company", "Company profile footer.", "## Similar jobs", "### A different job",
+        ].join("\n\n") }] });
+      }
       if (urls.length !== 1 || urls[0] !== posting) return Response.json({ results: [] });
       return Response.json({ results: [{ url: posting, raw_content: [
         "# Portal Reporting Analyst", "Company: Example Analytics", "Location: Remote", "## Responsibilities",

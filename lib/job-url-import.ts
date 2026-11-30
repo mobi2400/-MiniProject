@@ -58,14 +58,25 @@ async function importPortalJob(source: NonNullable<ReturnType<typeof portalJobUr
   const titles = [...document.matchAll(heading)];
   if (titles.length !== 1) return null;
   const title = label(titles[0][1], 160);
-  const description = document.slice(titles[0].index + titles[0][0].length).split(
+  const body = document.slice(titles[0].index + titles[0][0].length).split(
     /^#{1,6}\s+(?:similar jobs|related jobs|more jobs|recommended jobs|how to apply)\b/imu, 1,
   )[0].trim();
-  const hasResponsibilities = /^\s*(?:#+\s*)?(?:responsibilities|what you(?:’|'| wi)ll do|role overview|about the (?:job|role))\b/imu.test(description);
+  const isNaukri = source.provider === "naukri";
+  const jobSection = isNaukri ? /^#{2,6}[ \t]+job description[ \t]*$/imu.exec(body) : null;
+  const metadata = jobSection ? body.slice(0, jobSection.index) : body;
+  const description = jobSection ? body.slice(jobSection.index + jobSection[0].length).split(
+    /^(?:#{2,6}[ \t]+(?:about company|jobs you might be interested in)\b|Role:[ \t]+\[)/imu, 1,
+  )[0].trim() : body;
+  const hasResponsibilities = /^\s*(?:#+\s*)?(?:responsibilities|what you(?:’|'| wi)ll do|role overview|about the (?:job|role))\b/imu.test(description) ||
+    Boolean(jobSection && /^#{2,6}[ \t]+your impact\b/imu.test(description));
   const hasRequirements = /^\s*(?:#+\s*)?(?:requirements|qualifications|(?:required|minimum) qualifications|what you(?:’|'| wi)ll need)\b/imu.test(description);
   if (!title || description.length < 160 || description.length > 20000 || !hasResponsibilities || !hasRequirements) return null;
+  const company = /^\s*company:\s*(.+)$/imu.exec(body)?.[1] ??
+    (jobSection ? /^\[([^\]\n]+)\]\(https:\/\/(?:www\.)?naukri\.com\/[^/\s)]+-jobs-careers-\d+\b/imu.exec(metadata)?.[1] : undefined);
+  const location = /^\s*location:\s*(.+)$/imu.exec(body)?.[1] ??
+    (jobSection ? /^\[([^\]\n]+)\]\(https:\/\/(?:www\.)?naukri\.com\/jobs-in-[^/\s)]+/imu.exec(metadata)?.[1] : undefined);
   return { title, description, url: source.canonicalUrl, listingId: source.canonicalUrl, sourceId: source.provider,
-    company: label(/^\s*company:\s*(.+)$/imu.exec(description)?.[1]), location: label(/^\s*location:\s*(.+)$/imu.exec(description)?.[1]) };
+    company: label(company), location: label(location) };
 }
 
 export async function importJobPosting(url: URL, request = fetch, apiKey = process.env.TAVILY_API_KEY?.trim()): Promise<Posting | null> {
