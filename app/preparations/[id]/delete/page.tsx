@@ -13,10 +13,9 @@ export default async function DeletePreparation({ params, searchParams }: {
   const job = await readTargetJob(account, id);
   if (!job) notFound();
   return (
-    <main className="shell form-page" id="main-content">
-      <Link href={`/preparations/${id}/setup`}>Back to preparation</Link>
-      <h1>Delete preparation</h1>
-      <h2>{job.title}</h2>
+    <main className="shell form-page preparation-page" id="main-content">
+      <header className="preparation-title"><h1>Delete preparation</h1><p>{job.title}</p></header>
+      <section className="card preparation-confirmation" aria-label="Confirm deletion">
       <p style={{ marginBlock: "0.75rem" }}>
         Deleting this preparation permanently removes:
       </p>
@@ -36,6 +35,7 @@ export default async function DeletePreparation({ params, searchParams }: {
           <Link href={`/preparations/${id}/setup`} className="text-button">Cancel</Link>
         </div>
       </form>
+      </section>
     </main>
   );
 }

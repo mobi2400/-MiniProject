@@ -1,5 +1,16 @@
 [
   {
+    "id": "navigate-role-preparation",
+    "description": "A first-time candidate can follow one role from the homepage to a revised CV using the visible next and back actions.",
+    "steps": [
+      "From the public homepage at mobile width, start preparing, register, save a profile, and open an empty dashboard.",
+      "Add a supported role and upload a CV. Move to comparison, go back to setup, then return and save a match. Verify the journey identifies the viewed step and the practice action appears after saving.",
+      "Open the practice plan, start a check, go back, and resume it. Complete qualifying checks, review and download the revised CV, and return to the dashboard with separate CV match and skill check scores.",
+      "Open preparation deletion and cancel. Verify the role is still available."
+    ],
+    "passes": true
+  },
+  {
     "id": "candidate-dashboard-layout",
     "description": "Candidates can identify the next action for their selected role and view relevant progress in the dashboard.",
     "steps": [

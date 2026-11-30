@@ -4,7 +4,7 @@ import { readCvRevision } from "../../../../lib/cv-revision";
 import { readTargetJob } from "../../../../lib/preparations";
 import { requireAccount } from "../../../../lib/session";
 import { getStage } from "../../../../lib/journey";
-import { JourneyBar } from "../../../../components/JourneyBar";
+import { JourneyBar, PreparationActions } from "../../../../components/JourneyBar";
 import { copy } from "../../../../lib/copy";
 
 export default async function RevisedCv({ params }: { params: Promise<{ id: string }> }) {
@@ -16,13 +16,11 @@ export default async function RevisedCv({ params }: { params: Promise<{ id: stri
   const stage = await getStage(account, id);
 
   return (
-    <main className="shell form-page" id="main-content">
-      <Link href={`/preparations/${id}/reassessment`}>Back to skill checks</Link>
+    <main className="shell form-page preparation-page" id="main-content">
 
-      <JourneyBar currentStep={stage.step} preparationId={id} />
-
-      <h1>{copy.revisedCvHeading}</h1>
-      <p style={{ color: "var(--muted)" }}>{job.title}</p>
+      <header className="preparation-title"><h1>{copy.revisedCvHeading}</h1>
+      <p>{job.title}</p></header>
+      <JourneyBar currentStep={stage.step} activeStep={5} preparationId={id} />
       
       {revision ? (
         <>
@@ -52,16 +50,8 @@ export default async function RevisedCv({ params }: { params: Promise<{ id: stri
         </div>
       )}
 
-      <div className="page-navigation-actions">
-        {stage.backAction ? (
-          <Link href={stage.backAction.href} className="text-button">
-            ← {stage.backAction.label}
-          </Link>
-        ) : <div />}
-        <Link href="/dashboard" className="button button-secondary">
-          Back to all preparations
-        </Link>
-      </div>
+      <PreparationActions previous={{ href: `/preparations/${id}/reassessment`, label: "Back to skill checks" }}
+        next={{ href: `/dashboard?role=${encodeURIComponent(id)}`, label: "Return to dashboard" }} />
     </main>
   );
 }

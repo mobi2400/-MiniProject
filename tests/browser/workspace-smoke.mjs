@@ -61,7 +61,7 @@ try {
   const roleProgress = page.getByRole("region", { name: "Role progress" });
   const savedJobs = page.getByRole("region", { name: "Saved jobs", exact: true });
   await roleProgress.getByText("Software Engineer Intern", { exact: true }).waitFor();
-  await roleProgress.getByText("Pending", { exact: true }).waitFor();
+  await roleProgress.locator("dt").filter({ hasText: /^CV match$/u }).locator("..").getByText("Pending", { exact: true }).waitFor();
   await savedJobs.getByRole("link", { name: /Junior Data Analyst/u }).click();
   await page.waitForURL("**/dashboard?role=*");
   await roleProgress.getByText("100%", { exact: true }).waitFor();

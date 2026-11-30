@@ -6,7 +6,7 @@ import { readDiagnostic, readTrainingRequirements } from "../../../../lib/traini
 import { hasCoverage, qualifyingAttempts, readinessThreshold } from "../../../../lib/training-bank";
 import { startDiagnostic } from "../diagnostic/actions";
 import { getStage } from "../../../../lib/journey";
-import { JourneyBar } from "../../../../components/JourneyBar";
+import { JourneyBar, PreparationActions } from "../../../../components/JourneyBar";
 import { copy } from "../../../../lib/copy";
 import { skillLabel } from "../../../../lib/skill-label";
 
@@ -21,13 +21,12 @@ export default async function Offer({ params }: { params: Promise<{ id: string }
   const stage = await getStage(account, id);
 
   return (
-    <main className="shell form-page" id="main-content">
-      <JourneyBar currentStep={stage.step} preparationId={id} />
-
-      <header className="page-title-block">
+    <main className="shell form-page preparation-page" id="main-content">
+      <header className="preparation-title">
         <h1>{copy.roleCoverage}</h1>
         <p className="list-row-meta">{job.title}</p>
       </header>
+      <JourneyBar currentStep={stage.step} activeStep={4} preparationId={id} />
 
       {required.length ? (
         <>
@@ -84,18 +83,8 @@ export default async function Offer({ params }: { params: Promise<{ id: string }
         </div>
       )}
 
-      <div className="page-navigation-actions">
-        {stage.backAction ? (
-          <Link href={stage.backAction.href} className="text-button">
-            ← {stage.backAction.label}
-          </Link>
-        ) : <div />}
-        {diagnostic?.submittedAt && (
-          <Link href={stage.nextAction.href} className="button">
-            {stage.nextAction.label} →
-          </Link>
-        )}
-      </div>
+      <PreparationActions previous={{ href: `/preparations/${id}/analysis`, label: "Back to CV match" }}
+        next={diagnostic?.submittedAt && !unsupported ? { href: `/preparations/${id}/reassessment`, label: "Continue skill checks" } : undefined} />
     </main>
   );
 }

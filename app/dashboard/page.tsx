@@ -22,7 +22,7 @@ const nextStepReason: Record<number, string> = {
   1: "Save the job description so we can compare it with your CV.",
   2: "Upload your CV so we can compare it with this job.",
   3: "Compare your CV with this job to see which skills it supports.",
-  4: "Practice the skills this job needs. Two correct skill checks in a row unlock your revised CV.",
+  4: "Review the skills this role needs and pick up where you left off.",
   5: "Your revised CV is ready to review and download.",
 };
 
@@ -104,6 +104,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       href: `/preparations/${selected?.prep.id}/reassessment`,
     })),
   ];
+  const latestCheck = history.at(-1)?.score ?? null;
 
   return (
     <main className="candidate-dashboard" id="main-content">
@@ -162,7 +163,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <p className="candidate-role-name">{selected.prep.title}</p>
                 <dl className="candidate-role-stats">
                   <div><dt>CV match</dt><dd>{selected.score === null ? "Pending" : `${selected.score}%`}</dd></div>
-                  <div><dt>Checks answered</dt><dd>{selected.answered}</dd></div>
+                  <div><dt>Latest skill check</dt><dd>{latestCheck === null ? "Pending" : `${latestCheck}%`}</dd></div>
                 </dl>
                 <div className="candidate-role-links">
                   <Link href={`/preparations/${selected.prep.id}/setup`}>Job and CV</Link>

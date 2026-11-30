@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PreparationActions } from "../../../../components/JourneyBar";
 import { notFound } from "next/navigation";
 import { readCv } from "../../../../lib/cv";
 import { readKeywordConfirmations } from "../../../../lib/keyword-confirmations";
@@ -25,23 +26,26 @@ export default async function TailoredCv({ params, searchParams }: {
     JSON.stringify(draft.edits) === JSON.stringify(currentEdits);
   const failed = (await searchParams).changed === "1";
   return (
-    <main className="shell form-page" id="main-content">
-      <Link href={`${base}/analysis`}>Back to CV comparison</Link>
-      <h1>Tailored CV draft</h1>
-      <p>{job.title} · {listing.company}</p>
+    <main className="shell form-page preparation-page" id="main-content">
+      <header className="preparation-title">
+        <h1>Tailored CV draft</h1>
+        <p>{[job.title, listing.company].filter(Boolean).join(" · ")}</p>
+      </header>
       {listing.status === "closed" && <p>Posting closed. Your saved preparation is still available.</p>}
       {failed && <p role="alert">The preparation changed during generation. Try again.</p>}
       {cv ? (
         <>
-          <a href={`${base}/cv-download?version=${cv.version}`}>Download original CV</a>
-          <form className="fields" action={generateTailoredDraft.bind(null, id)}>
-            <button className="button">{draft ? "Regenerate tailored draft" : "Generate tailored draft"}</button>
-          </form>
+          <div className="card preparation-draft-controls">
+            <form action={generateTailoredDraft.bind(null, id)}>
+              <button className="button">{draft ? "Regenerate tailored draft" : "Generate tailored draft"}</button>
+            </form>
+            <a href={`${base}/cv-download?version=${cv.version}`}>Download original CV</a>
+          </div>
           {draft && !current && <p role="status">Your CV or skill confirmations changed. Regenerate the draft to review current evidence.</p>}
           {current && (
-            <section aria-labelledby="draft-edits">
-              <h2 id="draft-edits">Suggested changes</h2>
-              {draft.edits.length ? <ol>{draft.edits.map((edit) => (
+            <section className="card" aria-labelledby="draft-edits">
+              <h2 className="card-title" id="draft-edits">Suggested changes</h2>
+              {draft.edits.length ? <ol className="preparation-draft-list">{draft.edits.map((edit) => (
                 <li key={edit.source.type === "cv" ? `line-${edit.source.line}` : `term-${edit.source.term}`}>
                   <p><strong>Listing keywords</strong> {edit.terms.join(", ")}</p>
                   <p><strong>Before</strong> {edit.source.type === "cv" ? "This evidence appears in the original CV." : "No matching skill evidence appears in the original CV."}</p>
@@ -53,6 +57,7 @@ export default async function TailoredCv({ params, searchParams }: {
           )}
         </>
       ) : <p><Link href={`${base}/setup`}>Upload your CV</Link> to generate a draft.</p>}
+      <PreparationActions previous={{ href: `${base}/analysis`, label: "Back to CV comparison" }} />
     </main>
   );
 }

@@ -6,7 +6,7 @@ import { submitJobUrl, submitTargetJob } from "./actions";
 export function JobForms({ id }: { id: string }) {
   const [state, action, pending] = useActionState(submitJobUrl, { error: "", url: "" });
   return (
-    <>
+    <div className="preparation-split">
       <section className="card" aria-labelledby="job-link-title">
         <h2 className="card-title" id="job-link-title">Import a job posting</h2>
         <form className="fields" action={action}>
@@ -14,7 +14,7 @@ export function JobForms({ id }: { id: string }) {
             Job posting URL
             <input name="url" type="url" required maxLength={2048} defaultValue={state.url} placeholder="https://…" />
           </label>
-          <p className="list-row-meta">We’ll use your most recent saved CV if you have one. The job description and relevant CV excerpts are sent to OpenAI for matching.</p>
+          <p className="list-row-meta">We’ll use your most recent saved CV if you have one. The job description and relevant CV excerpts are sent to Groq for matching.</p>
           {state.error && <p role="alert">{state.error}</p>}
           <button className="button" disabled={pending}>{pending ? "Reading job posting…" : "Analyze this job"}</button>
         </form>
@@ -23,7 +23,7 @@ export function JobForms({ id }: { id: string }) {
         <h2 className="card-title" id="manual-job-title">Enter a job description</h2>
         <JobForm id={id} sourceUrl={state.url} />
       </section>
-    </>
+    </div>
   );
 }
 

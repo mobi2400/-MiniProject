@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const loadTestTool = createRequire(resolve(process.env.CAREERPILOT_TEST_TOOLS ?? ".", "package.json"));
+const { chromium } = loadTestTool("playwright-core");
+const origin = new URL(process.env.CAREERPILOT_E2E_URL ?? "http://127.0.0.1:3101");
+assert.ok(["127.0.0.1", "localhost"].includes(origin.hostname) && origin.protocol === "http:");
+
+const executablePath = process.env.CAREERPILOT_BROWSER;
+const screenshots = process.env.CAREERPILOT_UI_SCREENSHOTS;
+const browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: "chrome" }), headless: true });
+
+async function capture(page, name) {
+  if (!screenshots) return;
+  await mkdir(screenshots, { recursive: true });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.screenshot({ path: resolve(screenshots, `${name}.png`), animations: "disabled", fullPage: true });
+}
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(origin.href);
+  await page.getByRole("heading", { name: /See where your CV fits/u }).waitFor();
+  await page.getByRole("progressbar", { name: /Sample CV match/u }).waitFor();
+  await capture(page, "home-desktop");
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await capture(page, "home-mobile");
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Start preparing" }).click();
+  await page.waitForURL("**/account?mode=register");
+  await page.getByRole("heading", { name: "Create your account" }).waitFor();
+  await capture(page, "account-mobile");
+  await page.getByLabel("Email").fill(`flow-${Date.now()}@example.test`);
+  await page.getByLabel("Password", { exact: true }).fill("browser-test-only-password");
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.waitForURL("**/profile");
+  await page.getByLabel("Name", { exact: true }).fill("Demo Candidate");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.getByText("Profile saved.").waitFor();
+  await page.getByRole("link", { name: "Go to dashboard" }).click();
+  await page.waitForURL("**/dashboard");
+  await page.getByRole("link", { name: "Add your first job" }).click();
+  await page.waitForURL("**/preparations/new");
+  await page.getByRole("textbox", { name: /^Role title/u }).fill("Reporting Analyst Intern");
+  await page.getByRole("textbox", { name: /^Job description/u }).fill("Requirements\nSQL joins");
+  await page.getByRole("button", { name: "Save job and continue" }).click();
+  await page.waitForURL("**/setup");
+  const setup = page.url();
+  const actions = page.getByRole("navigation", { name: "Preparation actions" });
+  const journey = page.getByRole("navigation", { name: "Preparation journey" });
+  assert.match(await journey.locator('[aria-current="step"]').textContent(), /Your CV/u);
+  assert.equal(await journey.getByRole("link", { name: "Revised CV" }).count(), 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await capture(page, "preparation-desktop");
+
+  await page.getByLabel("CV file").setInputFiles({ name: "reporting-cv.txt", mimeType: "text/plain", buffer: Buffer.from("Experience\nBuilt reports using SQL joins.\n") });
+  await page.getByRole("button", { name: "Upload CV" }).click();
+  await actions.getByRole("link", { name: "Compare CV with this job" }).click();
+  await page.waitForURL("**/analysis");
+  assert.match(await journey.locator('[aria-current="step"]').textContent(), /CV match/u);
+  await actions.getByRole("link", { name: "Back to job and CV" }).click();
+  await page.waitForURL(setup);
+  await actions.getByRole("link", { name: "Compare CV with this job" }).click();
+  await page.waitForURL("**/analysis");
+  const requirement = page.getByRole("group", { name: "Requirement 1" });
+  await requirement.getByRole("textbox", { name: "Requirement", exact: true }).fill("SQL joins");
+  await requirement.getByLabel("Experience from your CV").selectOption("2");
+  await page.getByRole("button", { name: "Compare CV", exact: true }).click();
+  await page.getByRole("heading", { name: /matches this job: 100%/u }).waitFor();
+  await actions.getByRole("link", { name: "View practice plan" }).waitFor();
+  await capture(page, "match-desktop");
+  await actions.getByRole("link", { name: "View practice plan" }).click();
+  await page.waitForURL("**/offer");
+  assert.match(await journey.locator('[aria-current="step"]').textContent(), /Skill practice/u);
+  await page.getByRole("button", { name: "Start skill check", exact: true }).click();
+  await page.waitForURL("**/diagnostic");
+  await actions.getByRole("link", { name: "Back to practice plan" }).click();
+  await page.waitForURL("**/offer");
+  await page.getByRole("link", { name: /resume/iu }).click();
+  await page.waitForURL("**/diagnostic");
+  await page.getByRole("radio", { name: "LEFT JOIN orders from customers" }).check();
+  await page.getByRole("button", { name: "Submit skill check" }).click();
+  await actions.getByRole("link", { name: "Continue to skill checks" }).click();
+  await page.waitForURL("**/reassessment");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Start skill check", exact: true }).click();
+  await page.getByRole("radio", { name: "Two", exact: true }).check();
+  await page.getByRole("button", { name: "Submit skill check" }).click();
+  await page.getByRole("button", { name: "Start another skill check" }).click();
+  await page.getByRole("radio", { name: "In the LEFT JOIN ON condition", exact: true }).check();
+  await page.getByRole("button", { name: "Submit skill check" }).click();
+  await actions.getByRole("link", { name: "Review revised CV" }).click();
+  await page.waitForURL("**/revised-cv");
+  await page.getByRole("heading", { name: "Review your revised CV" }).waitFor();
+  assert.match(await journey.locator('[aria-current="step"]').textContent(), /Revised CV/u);
+  await capture(page, "revised-cv-mobile");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download revised CV" }).click();
+  assert.match((await download).suggestedFilename(), /\.txt$/u);
+  await actions.getByRole("link", { name: "Return to dashboard" }).click();
+  await page.waitForURL("**/dashboard?role=*");
+  const results = page.getByRole("region", { name: "Role progress" });
+  await results.getByRole("link", { name: "Revised CV" }).waitFor();
+  assert.match(await results.getByText("Latest skill check", { exact: true }).locator("..").innerText(), /100%/u);
+  await results.getByRole("link", { name: "Job and CV" }).click();
+  await page.getByText("Manage preparation", { exact: true }).click();
+  await page.getByRole("link", { name: "Delete preparation…" }).click();
+  await page.waitForURL("**/delete");
+  assert.equal(await page.getByRole("checkbox", { name: /confirm that I want to delete/u }).isChecked(), false);
+  await page.getByRole("link", { name: "Cancel", exact: true }).click();
+  await page.waitForURL(setup);
+  console.log("PASS landing, mobile account entry, ordered preparation navigation, skill checks, revised CV download, and return to dashboard");
+} finally {
+  await browser.close();
+}

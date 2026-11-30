@@ -448,3 +448,8 @@ commands or commit references when they help someone reproduce the result.
 - Grouped the selected role’s next action, saved jobs, CV match, skill coverage, and check history into a responsive layout. Replaced the across-job average match with account counts, and kept each CV match in its own role.
 - Inspected desktop and mobile screenshots and corrected the title contrast in the resume card. Chrome verified the empty dashboard, two saved jobs at different stages, role-scoped scores, a keyboard role switch at 320 px, and recovery through the workspace navigation. Lint and TypeScript passed.
 - Marked candidate-dashboard-layout passing. The earlier dashboard acceptance item still includes an interrupted export recovery scenario outside this verification.
+
+2026-11-30 | Public entry, discovery, and ordered preparation screens
+- Redesigned landing, account entry, job discovery, profile, and role pages around the same type, palette, spacing, and responsive layout. InternDoor informed the compact listing hierarchy, where the role, source, and action are grouped together.
+- Added consistent previous and next actions tied to the page being viewed and the preparation state. Job and CV setup uses side-by-side panels on desktop, and skill checks keep the revised CV gated until qualification.
+- Inspected Chrome screenshots on desktop and mobile. The compiled app passed registration, profile, job setup, going back and returning to comparison, resuming practice, two qualifying checks, a revised CV download, cancellation of deletion, and return to the correct dashboard role. Marked navigate-role-preparation passing. The dashboard shows the latest skill check score separately from the CV match.
