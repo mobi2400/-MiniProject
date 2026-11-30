@@ -10,6 +10,14 @@
   font-family: var(--candidate-font, "Inter"), system-ui, sans-serif;
 }
 
+.candidate-auth.auth-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; align-items: stretch; width: min(calc(100% - 2rem), 60rem); padding: 0; margin: clamp(1.75rem, 8vw, 5rem) auto; border: 1px solid #dce5e9; border-radius: 1.1rem; background: #fff; overflow: hidden; font-family: var(--candidate-font), system-ui, sans-serif; box-shadow: 0 16px 44px #10283b10; }
+.candidate-auth .candidate-auth-intro { display: flex; flex-direction: column; justify-content: end; padding: clamp(1.4rem, 4vw, 3rem); background: radial-gradient(ellipse at top right, #236b66, transparent 58%), #10283b; color: #d1e0e7; }
+.candidate-auth-intro h2 { color: #fff; max-width: 12ch; margin: .25rem 0 .8rem; font-size: clamp(1.9rem, 4vw, 3.4rem); font-weight: 800; letter-spacing: -.06em; line-height: 1.05; }
+.candidate-auth-intro p { margin: .35rem 0; }
+.candidate-auth-intro p:first-child { color: #a5edcc; font-weight: 750; font-size: .83rem; }
+.candidate-auth .auth-card { border: 0; box-shadow: none; margin: 0; padding: clamp(1.2rem, 3.5vw, 2.5rem); width: auto; max-width: none; }
+.candidate-auth .auth-card h1 { font-size: clamp(1.6rem, 3vw, 2.25rem); letter-spacing: -.045em; }
+
 .workspace-frame {
   --ink: var(--workspace-ink);
   --muted: var(--workspace-muted);
@@ -97,6 +105,65 @@
 .workspace-content .form-page > * { animation: none; }
 @keyframes workspace-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
+.workspace-content .preparation-page { width: min(calc(100% - 3.5rem), 74rem); max-width: none; margin-block: 0; padding-block: clamp(1.25rem, 3vw, 2.75rem) 3rem; }
+.preparation-title { margin-block: .25rem 1rem; }
+.preparation-page .preparation-title h1 { margin: 0; font-size: clamp(1.85rem, 4vw, 2.8rem); letter-spacing: -.05em; line-height: 1.12; overflow-wrap: anywhere; }
+.preparation-title p { margin: .45rem 0 0; color: var(--muted); }
+.preparation-title .preparation-subtitle { margin: .45rem 0 0; color: var(--muted); font-size: 1rem; font-weight: 750; }
+.preparation-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1rem; align-items: start; }
+.workspace-search-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.45fr); }
+.workspace-search-grid :is(ul, ol) { padding-inline-start: 1.3rem; }
+.workspace-search-grid section section + section { padding-top: 1rem; border-top: 1px solid var(--line); }
+.workspace-search-grid :is(p, li) { overflow-wrap: anywhere; }
+.workspace-search-grid .workspace-job-results { list-style: none; display: grid; gap: .6rem; padding: 0; margin: 0; }
+.workspace-job-results > li { display: grid; gap: .35rem; padding: .8rem; border: 1px solid var(--line); border-radius: .6rem; background: #f6f9fa; }
+.workspace-job-results > li > a { font-weight: 800; text-underline-offset: .2em; }
+.workspace-job-results p { margin: 0; }
+.workspace-job-meta { font-size: .8rem; color: var(--muted); }
+.workspace-job-results > li > form { margin-top: .35rem; }
+.preparation-page .preparation-split > .card { min-width: 0; margin: 0; }
+.preparation-details { margin-block: .85rem .25rem; }
+.preparation-details > summary { min-height: 44px; align-content: center; font-weight: 750; cursor: pointer; }
+.preparation-details .saved-description { overflow-wrap: anywhere; }
+.preparation-page .journey-bar { display: grid; gap: .45rem; padding: .75rem; margin: 0 0 1rem; background: #fff; border: 1px solid var(--line); border-radius: .8rem; box-shadow: none; }
+.preparation-page .journey-summary { display: block; margin: 0 .25rem; color: var(--muted); font-size: .82rem; }
+.preparation-page .journey-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; gap: .3rem; }
+.preparation-page .journey-step { min-width: 0; width: auto; }
+.preparation-page .journey-step > :is(a, .journey-static) { display: flex; align-items: center; min-height: 44px; height: 100%; gap: .45rem; padding: .4rem .5rem; border: 0; border-radius: .55rem; font-size: .8rem; text-decoration: none; overflow-wrap: anywhere; }
+.preparation-page .journey-step.is-current > .journey-static { background: #e2f3ec; color: #064c3f; }
+.preparation-page .journey-step > a:hover { background: #edf3f5; }
+.preparation-page .journey-step .step-badge { flex: 0 0 1.45rem; width: 1.45rem; height: 1.45rem; font-size: .75rem; }
+.preparation-page .journey-step.is-current .step-badge { background: var(--workspace-accent); color: #fff; }
+.preparation-page .journey-step.is-locked { color: var(--muted); }
+.journey-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.preparation-actions { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-block: 1.15rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.preparation-actions a { gap: .45rem; }
+.preparation-actions .button-secondary { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .75rem; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: .55rem; font-weight: 750; text-decoration: none; }
+.preparation-actions .button-secondary:hover { background: #eaf6f1; }
+.preparation-page .fields { margin-block: .8rem; gap: .8rem; }
+.preparation-page :is(.button, .button-secondary) { box-shadow: none; }
+.preparation-page .button { background: var(--workspace-accent); }
+.preparation-page .button:hover { background: var(--indigo-dark); }
+.preparation-page .danger-zone:not([open]) { padding-block: .25rem; border-color: var(--line); background: transparent; }
+.preparation-page input[type="file"]::file-selector-button { margin-inline-end: .5rem; padding: .3rem .55rem; border: 1px solid #b9cfca; border-radius: .4rem; background: #e2f3ec; color: var(--ink); font: inherit; font-size: .85rem; font-weight: 750; cursor: pointer; }
+.preparation-confirmation { max-width: 50rem; }
+.preparation-draft-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 1rem; }
+.preparation-draft-list { padding-inline-start: 1.5rem; }
+.preparation-draft-list li { padding: .55rem 0; }
+.preparation-draft-list li + li { border-top: 1px solid var(--line); }
+.preparation-question, .preparation-feedback { max-width: 54rem; }
+.preparation-question fieldset { padding: .75rem; border-color: var(--line); border-radius: .6rem; }
+.preparation-question legend { font-weight: 800; }
+.comparison-output { display: grid; gap: 1rem; margin-block: 1rem; }
+.comparison-output .card { margin: 0; }
+.comparison-score { padding: clamp(1.2rem, 3vw, 2rem); color: #d1e0e7; background: radial-gradient(ellipse at top right, #236b66, transparent 60%), #10283b; border-radius: .85rem; }
+.comparison-score h2 { color: #fff; margin: 0; }
+.comparison-score p { color: #d1e0e7 !important; margin-block: .45rem 0; }
+.comparison-requirements { display: grid; gap: .85rem; }
+.candidate-missing { width: min(calc(100% - 2rem), 40rem); margin: clamp(2rem, 8vw, 6rem) auto; padding: clamp(1.25rem, 5vw, 2.5rem); border: 1px solid #dce5e9; border-radius: .9rem; background: #fff; font-family: var(--candidate-font), system-ui, sans-serif; }
+.candidate-missing h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.55rem); letter-spacing: -.05em; }
+.candidate-missing p { color: #516777; margin-block: .5rem 1.1rem; }
+
 .public-topbar {
   display: flex;
   align-items: center;
@@ -108,7 +175,7 @@
   background: #fff;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .workspace-frame { display: block; }
   .workspace-nav {
     display: grid;
@@ -127,6 +194,20 @@
   .workspace-signout button { padding-inline: .25rem; font-size: .8rem; }
   .workspace-signout span { display: none; }
   .workspace-content > main { scroll-margin-top: 6.75rem; }
+  .workspace-content .preparation-page { width: calc(100% - 1.75rem); }
+  .preparation-page :is(#job-details-heading, #cv-details-heading) { scroll-margin-top: 7.25rem; }
+}
+
+@media (max-width: 640px) {
+  .preparation-split { grid-template-columns: minmax(0, 1fr); }
+  .preparation-page .journey-step > :is(a, .journey-static) { justify-content: center; padding: .3rem; }
+  .preparation-page .journey-step .step-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+@media (max-width: 620px) {
+  .candidate-auth.auth-page { grid-template-columns: minmax(0, 1fr); }
+  .candidate-auth .candidate-auth-intro { padding: 1.15rem 1.3rem; }
+  .candidate-auth-intro h2 { max-width: none; margin-block: .15rem .3rem; font-size: 1.55rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

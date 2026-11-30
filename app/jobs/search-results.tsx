@@ -97,18 +97,18 @@ export function SearchResults({ hasConfiguredBoards = false }: { hasConfiguredBo
             {discovery.jobs.length === 0 ? (
               <p>No matching postings were found. Try broader job titles or a different location.</p>
             ) : (
-              <ul>
+              <ul className="workspace-job-results">
                 {discovery.jobs.map((job) => (
                   <li key={job.url}>
                     <a href={job.url} target="_blank" rel="noopener noreferrer">
                       {job.title}
                     </a>
-                    <p>
+                    <p className="workspace-job-meta">
                       {job.company} · {job.location} · Source: {job.source}
                     </p>
                     <p>{job.snippet}</p>
                     <form action={() => startFromDiscovered(job)}>
-                      <button type="submit" className="text-button" aria-label={`Prepare for ${job.title}`}>
+                      <button type="submit" className="button-secondary" aria-label={`Prepare for ${job.title}`}>
                         Prepare for this job
                       </button>
                     </form>
@@ -169,13 +169,13 @@ export function SearchResults({ hasConfiguredBoards = false }: { hasConfiguredBo
                 <input value={location} onChange={(event) => setLocation(event.target.value)} />
               </label>
               <p role="status">{listings.length} listings</p>
-              <ul>
+              <ul className="workspace-job-results">
                 {listings.map((job) => (
                   <li key={job.url}>
                     <a href={job.url} target="_blank" rel="noopener noreferrer">
                       {job.title}
                     </a>
-                    <p>
+                    <p className="workspace-job-meta">
                       {job.company} · {job.location}
                     </p>
                     <p>Sources: {job.sources.map(({ name }) => name).join(", ")}</p>
@@ -185,7 +185,7 @@ export function SearchResults({ hasConfiguredBoards = false }: { hasConfiguredBo
                         if (result?.error) setBoardError(result.error);
                       }}
                     >
-                      <button type="submit" className="text-button" aria-label={`Prepare for ${job.title}`}>
+                      <button type="submit" className="button-secondary" aria-label={`Prepare for ${job.title}`}>
                         Prepare for this job
                       </button>
                     </form>

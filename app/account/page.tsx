@@ -8,9 +8,13 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   // Already signed in: send them to their profile instead of showing the form.
   if (await currentAccountId()) redirect("/profile");
   return (
-    <main className="auth-page" id="main-content">
+    <main className="auth-page candidate-auth" id="main-content">
+      <aside className="candidate-auth-intro" aria-label="CareerPilot preparation">
+        <p>Prepare for a real role</p>
+        <h2>Make your experience count.</h2>
+        <p>Save target jobs, compare your CV, and return to the skills you want to practice.</p>
+      </aside>
       <section className="auth-card" aria-labelledby="auth-title">
-        <p className="kicker">{register ? "Get started" : "Welcome back"}</p>
         <h1 id="auth-title">{register ? "Create your account" : "Sign in"}</h1>
         <p className="auth-lead">
           {register
@@ -25,9 +29,6 @@ export default async function Account({ searchParams }: { searchParams: Promise<
 
         <AccountForm key={String(register)} register={register} />
       </section>
-      <p className="auth-footer-note">
-        <Link href="/">Back to home</Link>
-      </p>
     </main>
   );
 }

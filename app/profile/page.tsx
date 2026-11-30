@@ -11,27 +11,26 @@ export default async function Profile() {
   );
 
   return (
-    <main className="page-shell" id="main-content">
-      <header className="page-title-block">
-        <p className="kicker">Your profile</p>
-        <h1>{profile?.name ? `Hi, ${profile.name}` : "Welcome"}</h1>
-        <p className="auth-lead">Your name and career goal personalize every preparation.</p>
+    <main className="shell form-page preparation-page" id="main-content">
+      <header className="preparation-title">
+        <h1>{profile ? "Profile" : "Set up your profile"}</h1>
+        <p>Your name and career goal help you keep your preparations organized.</p>
       </header>
 
-      <div className="page-stack">
+      <div className="preparation-split">
         <section className="card" aria-labelledby="details-heading">
           <h2 id="details-heading" className="card-title">Your details</h2>
           <ProfileForm name={profile?.name ?? ""} goal={profile?.career_goal ?? ""} />
         </section>
 
-        <section className="card next-card" aria-labelledby="next-heading">
-          <h2 id="next-heading" className="card-title">Next step</h2>
+        <section className="card" aria-labelledby="next-heading">
+          <h2 id="next-heading" className="card-title">Your workspace</h2>
           <p>
             {profile
               ? "Open your jobs to add one you're preparing for, or compare your CV with it."
               : "Save your details, then add a job you're preparing for."}
           </p>
-          <Link href="/dashboard" className="button">Go to your jobs</Link>
+          <Link href="/dashboard" className="button-secondary">Go to dashboard</Link>
         </section>
       </div>
     </main>

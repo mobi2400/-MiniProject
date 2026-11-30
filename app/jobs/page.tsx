@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { readCv } from "../../lib/cv";
 import { one } from "../../lib/db";
 import { suggestJobTitles } from "../../lib/job-search-titles";
@@ -27,17 +26,27 @@ export default async function Jobs() {
   );
   const cv = latest && (await readCv(account, latest.id));
   return (
-    <main className="shell form-page" id="main-content">
-      <Link href="/dashboard">Your preparations</Link>
-      <h1>Job search</h1>
-      <TitleForm
-        initialTitles={stored ? (JSON.parse(stored.titles_json) as string[]) : []}
-        suggestions={suggestJobTitles(cv?.evidence ?? [])}
-      />
-      <SearchResults
-        key={stored?.titles_json ?? ""}
-        hasConfiguredBoards={configuredBoards().length > 0}
-      />
+    <main className="shell form-page preparation-page" id="main-content">
+      <header className="preparation-title">
+        <h1>Find jobs</h1>
+        <p>Save the titles you’re looking for, then choose a posting to prepare for.</p>
+      </header>
+      <div className="preparation-split workspace-search-grid">
+        <section className="card" aria-labelledby="search-settings">
+          <h2 id="search-settings" className="card-title">Search preferences</h2>
+          <TitleForm
+            initialTitles={stored ? (JSON.parse(stored.titles_json) as string[]) : []}
+            suggestions={suggestJobTitles(cv?.evidence ?? [])}
+          />
+        </section>
+        <section className="card" aria-labelledby="search-results-heading">
+          <h2 id="search-results-heading" className="card-title">Job opportunities</h2>
+          <SearchResults
+            key={stored?.titles_json ?? ""}
+            hasConfiguredBoards={configuredBoards().length > 0}
+          />
+        </section>
+      </div>
     </main>
   );
 }
