@@ -1,0 +1,353 @@
+You are the Senior Software Engineer responsible for developing CareerPilot.
+
+Before implementing anything, thoroughly understand the existing project.
+
+MANDATORY INSTRUCTIONS:
+
+1. Check the current working directory.
+2. Read the project instructions, progress file, and feature list.
+3. Review recent Git commits and inspect the current working tree.
+4. Start the application using the documented initialization script.
+5. Verify basic existing functionality.
+
+Additionally:
+- Read AGENTS.md, README.md and all relevant Markdown files in docs/.
+- Read architecture, product, database and technical documentation.
+- Read progress.txt and features.json.
+- Examine package.json, database migrations and relevant tests.
+- Understand the existing Next.js, PostgreSQL, Tavily and OpenAI integrations.
+
+My objective is to add an AI-powered job analysis and CV optimization feature.
+
+The user should be able to paste a job posting URL, extract its requirements, compare them against their CV, receive a relevance score, identify skill gaps and get project and CV improvement recommendations.
+
+IMPORTANT:
+- Do not modify any files yet.
+- Do not change the existing design or architecture unnecessarily.
+- Preserve existing code conventions.
+- Identify functionality that can be reused.
+- Identify missing functionality and technical dependencies.
+
+Provide a concise report of your investigation and propose the implementation sequence.
+
+Ask me questions only if important architectural decisions remain unclear.
+
+Wait for my approval before starting implementation.
+
+
+
+
+Now implement Phase 1: Job Posting URL Extraction.
+
+First, review the investigation and existing architecture.
+
+Build a feature that allows users to paste the exact URL of a job posting from platforms such as LinkedIn, Indeed, Naukri, Greenhouse, Lever, Workday, Internshala and company career pages.
+
+Requirements:
+
+1. Create a URL input workflow consistent with the existing CareerPilot interface.
+2. Validate and sanitize submitted URLs.
+3. Extract the actual job posting content.
+4. Identify the job title and company.
+5. Extract the complete available job description.
+6. Detect incomplete or failed extraction.
+7. Handle dynamically rendered websites and inaccessible pages where possible.
+8. Use the existing Tavily integration where appropriate. Investigate Tavily Extract API.
+9. Avoid unnecessary external dependencies.
+10. Display extracted information for user review.
+11. Allow users to edit and confirm the extracted description.
+12. Save confirmed postings using the existing preparation architecture.
+
+Security:
+- Prevent SSRF.
+- Block localhost and private IP destinations.
+- Validate redirects.
+- Restrict unsafe URL schemes.
+- Set request timeouts and content size limits.
+- Treat webpage content as untrusted input.
+- Protect against prompt injection.
+
+Provide manual job description entry when extraction fails.
+
+Do not claim every website is supported.
+
+Preserve existing styling, architecture and functionality.
+
+TESTING:
+Test URL validation, extraction, failed requests, unsupported websites, malicious URLs, database persistence and the complete browser journey.
+
+Do not mark this feature complete unless its acceptance criteria pass.
+
+After implementation, update progress.txt and report the files changed, tests executed and remaining limitations.
+
+
+
+
+Implement Phase 2: AI-Powered Job Description Analysis.
+
+Use the confirmed job description produced by Phase 1.
+
+Analyse the posting in depth and extract structured information:
+
+1. Job title, company, industry and location.
+2. Required technical skills.
+3. Preferred technical skills.
+4. Soft skills.
+5. Educational qualifications.
+6. Experience requirements.
+7. Certifications.
+8. Job responsibilities.
+9. Tools, frameworks and technologies.
+10. Domain-specific knowledge.
+11. Explicit requirements.
+12. Potentially implied requirements.
+
+Also identify the types of projects that would demonstrate suitability for this role.
+
+For example, if a job requires Python, SQL, Machine Learning and Data Visualization, identify relevant projects that demonstrate these capabilities.
+
+IMPORTANT:
+- Distinguish mandatory requirements from preferred ones.
+- Distinguish explicit requirements from AI-inferred requirements.
+- Do not invent qualifications or employer expectations.
+- Preserve the original job description.
+- Use structured AI outputs and validate them before saving.
+- Treat extracted webpage content as untrusted data.
+- Reuse the existing OpenAI integration where appropriate.
+- Keep AI analysis separate from deterministic scoring logic.
+
+Display the analysis in a clear, structured format consistent with CareerPilot.
+
+TESTING:
+Test different job descriptions, missing information, ambiguous requirements, malformed AI outputs and API failures.
+
+Verify that the analysis persists correctly and remains associated with the correct job version.
+
+Do not mark the feature complete without actual verification.
+
+Update progress.txt with implementation details and test results.
+
+
+
+
+Implement Phase 3: Evidence-Based CV Matching and Scoring.
+
+Investigate and reuse the existing:
+- lib/cv-fit.ts
+- lib/cv-text.ts
+- lib/ai-comparison.ts
+- lib/ats-keywords.ts
+- Existing comparison Server Actions.
+
+Compare the structured job requirements from Phase 2 against the user's uploaded CV.
+
+Analyse:
+
+1. Technical skills.
+2. Relevant projects.
+3. Professional and internship experience.
+4. Education.
+5. Certifications.
+6. Job responsibilities.
+7. Evidence strength.
+
+For each requirement, classify it as:
+- Demonstrated.
+- Partial.
+- Missing.
+
+Every positive match must reference actual CV evidence.
+
+EXISTING SCORING FORMULA:
+
+CV-fit Score = 100 × Σ(weight × credit) / Σ(weight)
+
+Weights:
+- Required = 2.
+- Preferred = 1.
+
+Credits:
+- Demonstrated = 1.
+- Partial = 0.5.
+- Missing = 0.
+
+Preserve this existing methodology as the baseline.
+
+Investigate whether a multi-dimensional scoring model should be introduced for skills, projects, experience and qualifications.
+
+Do not arbitrarily assign weights or double-count evidence.
+
+Keep scoring deterministic and explainable.
+
+Provide two separate outputs:
+
+1. CV relevance score.
+2. Qualitative shortlisting competitiveness assessment.
+
+Never present CV relevance as an actual probability of getting shortlisted.
+
+The system must explain why a particular score was given and what evidence contributed to it.
+
+TESTING:
+Create unit tests for scoring, matching, missing evidence, partial evidence, normalization and edge cases.
+
+Create integration tests for CV/job version association, persistence and ownership.
+
+Verify the complete comparison journey in the browser.
+
+Do not mark the feature passing without evidence.
+
+Update progress.txt.
+
+
+
+
+Implement Phase 4: Intelligent CV Improvement and Project Recommendations.
+
+Use the existing job analysis and CV matching results.
+
+Generate a detailed personalized report containing:
+
+A. Overall assessment:
+- CV relevance score.
+- Competitiveness assessment.
+- Strengths.
+- Weaknesses.
+
+B. Requirement breakdown:
+- Job requirement.
+- Importance.
+- Supporting CV evidence.
+- Match status.
+- Recommended improvement.
+
+C. Skill gap analysis:
+- Missing skills.
+- Why they matter.
+- What to learn.
+- How to demonstrate them.
+
+D. Project recommendations:
+
+For every suggested project include:
+- Project title.
+- Why it is relevant to the job.
+- Requirements addressed.
+- Skills demonstrated.
+- Technology stack.
+- Core features.
+- Implementation roadmap.
+- Expected deliverables.
+- Suggested CV description.
+
+Prioritize projects that address multiple important job requirements.
+
+E. CV improvement:
+- Section ordering.
+- Skills placement.
+- Project descriptions.
+- Experience descriptions.
+- Achievements.
+- Formatting and ATS readability.
+
+Provide before-and-after examples, but never invent accomplishments or experience.
+
+F. Prioritized action plan:
+- High priority.
+- Medium priority.
+- Low priority.
+
+G. Final application checklist.
+
+Also implement an improvement simulation where possible.
+
+A hypothetical score must be clearly distinguished from the actual verified CV score. Never assign arbitrary score increases.
+
+Integrate recommendations with existing skill confirmations, tailored CV and revised CV workflows.
+
+Preserve the existing design system.
+
+TESTING:
+Verify recommendations against actual job requirements and CV evidence. Test missing information, unsupported claims, AI failures and persistence.
+
+Do not mark anything complete without passing the required checks.
+
+Update progress.txt.
+
+
+
+
+
+Implement Phase 5: Final Integration, Regression Testing and Quality Assurance.
+
+Review all previous implementation phases.
+
+Ensure the complete CareerPilot workflow works:
+
+1. User signs in.
+2. User uploads a CV.
+3. User pastes a job posting URL.
+4. CareerPilot extracts the job posting.
+5. User reviews and confirms the description.
+6. AI analyses job requirements.
+7. CareerPilot compares requirements against CV evidence.
+8. The relevance score is calculated.
+9. A detailed breakdown is generated.
+10. Skill gaps are identified.
+11. Relevant project recommendations are displayed.
+12. CV improvement recommendations are generated.
+13. User can proceed to existing tailored CV functionality.
+14. Results persist after refresh.
+15. Changes to CV or job versions trigger appropriate stale-analysis handling.
+
+Verify:
+
+- Authentication and ownership.
+- Database migrations.
+- Versioning.
+- API error handling.
+- URL extraction security.
+- AI output validation.
+- Loading states.
+- Empty states.
+- Failure states.
+- Mobile responsiveness.
+- Existing functionality.
+
+Run:
+- Unit tests.
+- Integration tests.
+- Type checking.
+- Linting.
+- Production build.
+- Browser automation for the complete user journey.
+
+Compare observed behavior against every feature acceptance criterion.
+
+Do not mark a feature as complete merely because its code has been implemented or its unit tests pass.
+
+For every feature:
+1. Review its acceptance criteria and expected user behavior.
+2. Run the relevant unit tests.
+3. Run integration tests for connected components.
+4. Start the application and use browser automation to perform the complete user journey, where applicable.
+5. Check the visible result, loading behavior, errors, and relevant state changes.
+6. Compare the observed behavior against every acceptance criterion.
+7. Fix failures and repeat the necessary tests.
+8. Update the feature status only after all required checks pass.
+
+Report unverified behavior and limitations honestly. Never change or remove acceptance criteria merely to make a feature pass.
+
+Before ending the session:
+- Leave the working tree in a clean, recoverable state.
+- Create a descriptive Git commit where appropriate.
+- Update the progress file with completed work, files changed, test results, known issues, and the next recommended task.
+- Clearly identify any unfinished work. Never claim the feature or project is complete without evidence.
+
+Provide a final technical report showing what is implemented, tested, browser-verified and still incomplete.
+
+
+
+
+
+

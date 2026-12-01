@@ -532,3 +532,12 @@ commands or commit references when they help someone reproduce the result.
 - Enabled native smooth scrolling for section links and kept cross-page resets immediate. The mobile scroll target accounts for the sticky header. The landing page's section links use the app router so browser Back returns to the right content.
 - Tuned the shared route entrance and added brief comparison-view transitions and opacity-only reveals on selected landing, dashboard, and job-search content. Reduced motion keeps scrolling and entry changes immediate.
 - Passed 61 automated tests, lint, type checking, the production build, and three local Chrome journeys. Verified intermediate scroll positions, the public Back path, delayed-job loading with stable navigation, mobile page positioning, and reduced motion. Live deployment was outside this check.
+
+2026-12-01 | Honor the Groq retry window for CV matching
+- Both automatic comparisons and AI drafts honor the provider's retry delay. The browser remembers the deadline through reloads, displays a countdown, and leaves manual comparison available. Responses without a retry delay use a 30-second cooldown.
+- Passed 61 automated tests, lint, type checking, the production build, and the local Chrome job-link flow with a simulated HTTP 429. Live Groq quota and Vercel behavior remain unverified.
+
+2026-12-01 | Save a CV comparison when Groq is rate-limited
+- Imported jobs can save an evidence-backed text comparison when Groq returns HTTP 429, the retry window is active, or no Groq model is configured. Drafts can use the same comparison while the retry window is active.
+- The fallback labels its scoring method, distinguishes required and preferred qualifications, cites original CV lines, and gives partial credit for related skills. If explicit requirements cannot be identified, the user can select them manually.
+- Passed 63 automated tests, lint, type checking, the production build, and the full local Chrome job-link journey. The simulated 429 produced a saved report that survived reload and supported a text-based draft during the cooldown. Deployment remains pending.

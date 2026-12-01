@@ -7,6 +7,7 @@ export const requirementCategories = [
 type Category = typeof requirementCategories[number];
 
 export type JobAnalysis = {
+  method?: "local";
   details: { category: Category; explanation: string; evidenceQuote: string }[];
   responsibilities: string[];
   inferred: { topic: string; source: string }[];

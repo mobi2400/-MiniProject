@@ -6,23 +6,18 @@ import { readCv } from "../../../../lib/cv";
 import { calculateCvFit, validateRequirements } from "../../../../lib/cv-fit";
 import { one, run } from "../../../../lib/db";
 import type { JobAnalysis } from "../../../../lib/job-analysis";
+import { compareCvLocally } from "../../../../lib/local-comparison";
 import { readListingSnapshot, readTargetJob } from "../../../../lib/preparations";
 import { requireAccount } from "../../../../lib/session";
 
-function comparisonErrorMessage(error: unknown) {
-  if (error instanceof ComparisonRateLimitError) {
-    const seconds = error.retryAfterSeconds;
-    if (!seconds) return "Groq’s rate limit has been reached. Try again later or compare the CV manually.";
-    const wait = seconds < 60 ? `${seconds} sec` : `${Math.ceil(seconds / 60)} min`;
-    return `Groq’s rate limit has been reached. Try again in about ${wait} or compare the CV manually.`;
-  }
+function comparisonFailure(error: unknown) {
   if (error instanceof ComparisonRequestSizeError) {
-    return "Groq rejected this comparison as too large. Try a shorter CV or compare it manually.";
+    return { error: "Groq rejected this comparison as too large. Try a shorter CV or compare it manually." };
   }
-  return "AI comparison could not be generated. Try again or compare the CV manually.";
+  return { error: "AI comparison could not be generated. Try again or compare the CV manually." };
 }
 
-export async function suggestComparison(id: string, cvVersion: number, jobVersion: number) {
+export async function suggestComparison(id: string, cvVersion: number, jobVersion: number, useLocal = false) {
   const account = await requireAccount();
   const job = await readTargetJob(account, id);
   if (!job) notFound();
@@ -30,16 +25,20 @@ export async function suggestComparison(id: string, cvVersion: number, jobVersio
   const stale = { error: "The CV or job changed. Reload the page to compare the latest versions." };
   if (cv?.version !== cvVersion || job.version !== jobVersion) return stale;
   const config = comparisonConfig();
-  if (!config) return { error: "AI comparison is unavailable. You can still compare the CV manually." };
+  let items;
+  let retryAfterSeconds: number | undefined;
   try {
-    const items = await requestComparison(config, job.description, cv.evidence);
-    const latestCv = await readCv(account, id);
-    const latestJob = await readTargetJob(account, id);
-    if (latestCv?.version !== cvVersion || latestJob?.version !== jobVersion) return stale;
-    return { items };
+    if (config && useLocal !== true) items = await requestComparison(config, job.description, cv.evidence);
   } catch (error) {
-    return { error: comparisonErrorMessage(error) };
+    if (!(error instanceof ComparisonRateLimitError)) return comparisonFailure(error);
+    retryAfterSeconds = error.retryAfterSeconds ?? 30;
   }
+  const localDraft = !items;
+  items ??= compareCvLocally(job.description, cv.evidence)?.items;
+  if (!items) return { error: "We couldn’t identify explicit requirements. Add the job requirements manually.", retryAfterSeconds };
+  const [latestCv, latestJob] = await Promise.all([readCv(account, id), readTargetJob(account, id)]);
+  if (latestCv?.version !== cvVersion || latestJob?.version !== jobVersion) return stale;
+  return { items, retryAfterSeconds, localDraft };
 }
 
 export async function saveComparison(
@@ -51,7 +50,7 @@ export async function saveComparison(
   return persistComparison(id, cvVersion, jobVersion, input, true);
 }
 
-export async function analyzeImportedJob(id: string, cvVersion: number, jobVersion: number): Promise<{ error?: string }> {
+export async function analyzeImportedJob(id: string, cvVersion: number, jobVersion: number, useLocal = false): Promise<{ error?: string; retryAfterSeconds?: number }> {
   const account = await requireAccount();
   if (!(await readListingSnapshot(account, id))?.imported_by_url) notFound();
   const [cv, job] = await Promise.all([readCv(account, id), readTargetJob(account, id)]);
@@ -64,14 +63,18 @@ export async function analyzeImportedJob(id: string, cvVersion: number, jobVersi
   `, [id, account, cvVersion, jobVersion]);
   if (existing) return {};
   const config = comparisonConfig();
-  if (!config) return { error: "AI comparison is unavailable. You can still compare the CV manually." };
+  let report;
+  let retryAfterSeconds: number | undefined;
   try {
-    const { items, analysis } = await requestImportedComparison(config, job.description, cv.evidence);
-    const result = await persistComparison(id, cvVersion, jobVersion, items, false, analysis);
-    return "error" in result ? { error: result.error } : {};
+    if (config && useLocal !== true) report = await requestImportedComparison(config, job.description, cv.evidence);
   } catch (error) {
-    return { error: comparisonErrorMessage(error) };
+    if (!(error instanceof ComparisonRateLimitError)) return comparisonFailure(error);
+    retryAfterSeconds = error.retryAfterSeconds ?? 30;
   }
+  report ??= compareCvLocally(job.description, cv.evidence);
+  if (!report) return { error: "We couldn’t identify explicit requirements to score. Choose the job requirements in the manual comparison.", retryAfterSeconds };
+  const result = await persistComparison(id, cvVersion, jobVersion, report.items, false, report.analysis);
+  return { retryAfterSeconds, ...("error" in result ? { error: result.error } : {}) };
 }
 
 async function persistComparison(

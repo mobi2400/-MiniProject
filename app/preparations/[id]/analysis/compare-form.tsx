@@ -6,6 +6,7 @@ import type { Requirement } from "../../../../lib/cv-fit";
 import type { CvEvidence } from "../../../../lib/cv-text";
 import { ComparisonResult, PostingInsights, type Report } from "./comparison-result";
 import { CvSuggestions } from "./cv-suggestions";
+import { comparisonRetrySeconds, pauseComparisonRetry, useComparisonRetrySeconds } from "./comparison-cooldown";
 import { PreparationPlan } from "./preparation-plan";
 
 const views = [
@@ -35,7 +36,7 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [],
   evidence: CvEvidence[];
   report?: Report;
   save: (items: Requirement[]) => Promise<{ error?: string; report?: Report }>;
-  suggest?: () => Promise<{ error?: string; items?: Requirement[] }>;
+  suggest?: (useLocal: boolean) => Promise<{ error?: string; items?: Requirement[]; retryAfterSeconds?: number; localDraft?: boolean }>;
   suggestions?: string[];
   automatic?: boolean;
   practiceHref: string;
@@ -48,10 +49,12 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [],
   const [items, setItems] = useState(report?.items ?? [firstRequirement]);
   const [activeId, setActiveId] = useState(items[0].id);
   const [error, setError] = useState("");
+  const [localDraft, setLocalDraft] = useState(false);
   const [pending, startTransition] = useTransition();
   const [suggesting, startSuggestion] = useTransition();
   const [picked, setPicked] = useState<string[]>([]);
   const busy = pending || suggesting;
+  const retrySeconds = useComparisonRetrySeconds();
   const hash = useSyncExternalStore(subscribeToHash, getHash, getServerHash);
   const allowedViews = result ? views : views.slice(3);
   const fallback = result ? views[0] : automatic ? undefined : views[3];
@@ -168,6 +171,7 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [],
             setItems(result.items);
             setActiveId(result.items[0].id);
             setError("");
+            setLocalDraft(false);
           }}>Discard changes</button>}
         </div>
       </form>
@@ -184,14 +188,18 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [],
       </details>}
       {suggest && <details className="comparison-edit-tool">
         <summary>Draft requirements with AI</summary>
-        <p>Send the job description and CV excerpts to Groq. The draft replaces the requirements in this editor. Review it before saving.</p>
+        <p>{retrySeconds ? "Draft requirements from the job posting and CV text." : "Send the job description and CV excerpts to Groq."} The draft replaces the requirements in this editor. Review it before saving.</p>
+        {localDraft && <p role="status">Text-based draft ready. Review the requirements and their cited CV lines before saving.</p>}
         <button type="button" className="button-secondary" disabled={busy} onClick={() => {
           setError("");
+          setLocalDraft(false);
           startSuggestion(async () => {
             try {
-              const response = await suggest();
+              const response = await suggest(comparisonRetrySeconds() > 0);
+              if (response.retryAfterSeconds) pauseComparisonRetry(response.retryAfterSeconds);
               if (response.error) setError(response.error);
               if (response.items?.length) {
+                setLocalDraft(Boolean(response.localDraft));
                 setItems(response.items);
                 setActiveId(response.items[0].id);
                 setPicked([]);
@@ -200,7 +208,7 @@ export function CompareForm({ evidence, report, save, suggest, suggestions = [],
               setError("AI comparison could not be generated. Try again or compare the CV manually.");
             }
           });
-        }}>{suggesting ? "Generating draft…" : "Draft comparison with Groq"}</button>
+        }}>{suggesting ? "Generating draft…" : retrySeconds ? "Draft from CV text" : "Draft comparison with Groq"}</button>
       </details>}
     </section>
   );

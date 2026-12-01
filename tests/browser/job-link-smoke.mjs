@@ -269,7 +269,7 @@ async function verifyProviderReport(page, postingUrl) {
     await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/125");
     await page.waitForURL("**/analysis");
     await page.getByRole("alert").getByText(/AI comparison could not be generated/u).waitFor();
-    await page.getByRole("link", { name: "Compare manually" }).click();
+    await page.getByRole("link", { name: "Compare manually", exact: true }).click();
     const manual = page.getByRole("group", { name: "Requirement 1" });
     await manual.getByRole("textbox", { name: "Requirement", exact: true }).fill("Build reports using SQL.");
     await manual.getByLabel("Experience from your CV").selectOption("2");
@@ -281,10 +281,23 @@ async function verifyProviderReport(page, postingUrl) {
 
     await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/129");
     await page.waitForURL("**/analysis");
-    await page.getByRole("alert").getByText(/Groq’s rate limit has been reached\. Try again in about 1 sec/u).waitFor();
-    await page.getByRole("button", { name: "Analyze CV match" }).click();
-    await assertReport(page);
-    console.log("PASS Groq rate-limit message and successful retry");
+    const localEstimate = page.getByText(/^Text-based estimate\./u);
+    await localEstimate.waitFor();
+    await page.getByRole("heading", { name: /CV match score: 40%/u }).waitFor();
+    assert.equal(await page.getByText(/Groq’s rate limit has been reached/u).count(), 0);
+    const partial = page.getByRole("region", { name: "Your CV partly supports this (2)" });
+    const sqlJoins = partial.getByRole("listitem").filter({ hasText: "Write SQL joins." });
+    await sqlJoins.getByText("Write SQL joins.", { exact: true }).click();
+    await sqlJoins.getByText(/Built SQL reports for the operations team/u).waitFor();
+    await page.reload();
+    await localEstimate.waitFor();
+    await page.getByRole("heading", { name: /CV match score: 40%/u }).waitFor();
+    await page.getByRole("link", { name: "Edit comparison", exact: true }).click();
+    await page.getByText("Draft requirements with AI", { exact: true }).click();
+    await page.getByRole("button", { name: "Draft from CV text" }).click();
+    await page.getByRole("status").filter({ hasText: "Text-based draft ready" }).waitFor();
+    await page.waitForFunction(() => Date.now() >= Number(localStorage.getItem("careerpilot:comparison-retry-at")));
+    console.log("PASS Groq rate limit produces a saved local comparison with cited partial evidence");
 
     await importLink(page, "https://job-boards.greenhouse.io/careerpilot-fixture/jobs/130");
     await page.waitForURL("**/analysis");

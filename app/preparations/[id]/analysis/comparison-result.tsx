@@ -28,6 +28,7 @@ export function ComparisonResult({ result, evidence, practiceHref }: { result: R
           <span>CV match score:</span> <strong>{score === null ? "Unavailable" : `${score}%`}</strong>
         </h2>
         <div className="comparison-verdict">
+          {analysis?.method === "local" && <p>Text-based estimate. Review the cited CV lines and adjust matches that use different wording.</p>}
           <p role="status">{requiredGaps > 0
             ? `${requiredGaps} required ${requiredGaps === 1 ? "qualification needs" : "qualifications need"} stronger CV evidence.`
             : items.some(({ required }) => required)

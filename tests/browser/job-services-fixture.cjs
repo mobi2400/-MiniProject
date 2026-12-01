@@ -68,7 +68,7 @@ globalThis.fetch = (input, options) => {
       if (description.includes("Simulated request size limit for browser verification.")) return new Response(null, { status: 413 });
       if (!simulatedRateLimit && description.includes("Simulated provider rate limit for browser verification.")) {
         simulatedRateLimit = true;
-        return new Response(null, { status: 429, headers: { "retry-after": "1" } });
+        return new Response(null, { status: 429, headers: { "retry-after": "8" } });
       }
       const reportLine = excerpts.find(({ excerpt }) => /SQL reports/i.test(excerpt));
       const report = String(reportLine?.line ?? "");
