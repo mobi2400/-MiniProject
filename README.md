@@ -160,3 +160,4 @@ With the browser test environment configured, run the manual journey with `node 
 - [CV extraction and scoring](docs/ai-cv-parsing-and-scoring.md) and [skill practice](docs/training-engine.md)
 - [Feature acceptance criteria](features.json) and [development progress](progress.txt)
 
+
