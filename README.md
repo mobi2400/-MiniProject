@@ -160,4 +160,10 @@ With the browser test environment configured, run the manual journey with `node 
 - [CV extraction and scoring](docs/ai-cv-parsing-and-scoring.md) and [skill practice](docs/training-engine.md)
 - [Feature acceptance criteria](features.json) and [development progress](progress.txt)
 
+This is a part of a mini project for univeristy, developed jointly by students of SMVIT CSE dept:
+
+N Ram Srujan Raj
+Mohd. Mobasshir Shakil Khan
+Mohd. Saqlain
+Rishikesh Chandra
 
