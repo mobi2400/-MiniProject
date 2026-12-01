@@ -519,7 +519,7 @@ commands or commit references when they help someone reproduce the result.
 2026-11-30 | Strip sslmode from database connection URL in lib/db.ts
 - Updated lib/db.ts to parse DATABASE_URL with URL, detect SSL need from sslmode or .neon.tech before stripping sslmode from searchParams, and pass { rejectUnauthorized: true } when SSL is enabled so node-postgres stops logging the sslmode alias warning.
 - Checks: not yet run in this step (run npx tsc --noEmit, npm run lint, npm run build, and confirm the sslmode warning no longer appears in database connection logs).
-- Pending / Blocker: still need to verify and run the practice-progress migration (practiced_requirement_ids) against the production Neon branch matching Vercel's DATABASE_URL, and check slow request durations in Vercel logs if page load times remain slow.
+- Pending / Blocker: check slow request durations in Vercel logs if page load times remain slow.
 - Next: run typecheck, lint, and build; confirm the Neon branch ID from Vercel's DATABASE_URL and check schema_migrations / run npm run db:migrate with that branch's direct URL; then verify the offer page and Google sign-in on production.
 
 2026-11-30 | Focus the CV match and preparation views
